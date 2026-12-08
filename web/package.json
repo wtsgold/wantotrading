@@ -1,0 +1,10 @@
+{
+  "name": "wantotrading-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {"node": ">=24"},
+  "scripts": {"start": "node server.mjs", "local": "node local.mjs", "test": "node --test test/*.test.mjs", "owner": "node manage.mjs"},
+  "dependencies": {"better-auth": "1.7.30", "mongodb": "6.20.0", "ws": "8.23.1"}
+}

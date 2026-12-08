@@ -1,0 +1,55 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8787}
+      WANTO_AUTH_SECRET: ${WANTO_AUTH_SECRET:?Generate web/.env first}
+      WANTO_MONGO_HOST: mongo
+      WANTO_MONGO_USER: wantoweb
+      WANTO_MONGO_PASSWORD: ${WANTO_MONGO_PASSWORD:?Generate web/.env first}
+      SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+      TRUSTED_PROXY_PEERS: 172.30.247.2
+    volumes: ["web-cache:/data"]
+    depends_on:
+      mongo: {condition: service_healthy}
+    networks:
+      internal: {ipv4_address: 172.30.247.3}
+  mongo:
+    image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: webroot
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Generate web/.env first}
+      WANTO_MONGO_PASSWORD: ${WANTO_MONGO_PASSWORD:?Generate web/.env first}
+    volumes: ["web-database:/data/db", "./mongo-init.cjs:/docker-entrypoint-initdb.d/10-web.js:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username webroot --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      internal: {ipv4_address: 172.30.247.4}
+  proxy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    profiles: ["public"]
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WANTO_DOMAIN: ${WANTO_DOMAIN:-localhost}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "proxy-data:/data", "proxy-config:/config"]
+    depends_on: [app]
+    networks:
+      internal: {ipv4_address: 172.30.247.2}
+networks:
+  internal:
+    ipam:
+      config: [{subnet: 172.30.247.0/24}]
+volumes:
+  web-cache:
+  web-database:
+  proxy-data:
+  proxy-config:

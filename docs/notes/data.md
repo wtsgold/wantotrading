@@ -1,5 +1,10 @@
 # Notes: data providers, prices and market data
 
+`crates/data/src/bin/wanto-market-worker.rs` supplies the same read-only JSON-lines
+protocol without the desktop/GUI dependencies. The independent `web/` service
+owns this process and a separate public cache. Browser users never send file
+paths, execute scripts or access desktop stores/credentials through it.
+
 The independently installed stock-research workspace uses a read-only native
 `--market-data-worker` (JSON lines over owned pipes). It reuses Hub history,
 providers/resampling/rate limits in its own cache. Sina supplies the validated

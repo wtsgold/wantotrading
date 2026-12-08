@@ -12,5 +12,17 @@ opentern-upgrades.txt
 # Plan for the Fed funds rate (not started).
 fed-funds-plan.md
 
+# Independent web service: dependencies and private runtime state.
+/web/node_modules/
+/web-data/
+/web/.env
+/web/.env.local
+/web/web-data/
+**/local-secrets.json
+**/runtime-private.json
+**/run-control.json
+**/stop-request.json
+**/.wantotrading-web-state
+
 # Other open-source projects cloned for reference.
 /opensource-help/

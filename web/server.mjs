@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {createServer} from 'node:http';
+import {readFileSync,mkdirSync,existsSync} from 'node:fs';
+import {resolve,join,dirname} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {MongoClient} from 'mongodb';
+import {fromNodeHeaders} from 'better-auth/node';
+import {createAuth,userKey} from './auth.mjs';
+import {createMarketClient} from '../integrations/stock-panels/market-client.mjs';
+import {createIntelligence,providerJson} from './intelligence.mjs';
+import {preferences,defaults,marketRequest,fail} from './model.mjs';
+
+const here=dirname(fileURLToPath(import.meta.url));
+const assets=new Map([['/','index.html'],['/index.html','index.html'],['/main.mjs','main.mjs'],['/chart.mjs','chart.mjs'],['/styles.css','styles.css'],['/favicon.svg','favicon.svg'],['/world.json','world.json']]);
+const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json'};
+const oid=id=>userKey(id),uid=id=>String(id),reEscape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const localIP=ip=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip);
+const summary=u=>({id:uid(u._id),name:u.name,email:u.email,role:u.role||'user',disabled:u.banned===true,createdAt:u.createdAt,updatedAt:u.updatedAt});
+async function body(req,max=32768){
+ if(!req.headers['content-type']?.startsWith('application/json'))throw fail(415,'请使用JSON请求');
+ const parts=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'请求内容过大');parts.push(chunk);}
+ try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw fail(400,'请求格式无效');}
+}
+export async function startWeb(config,{database,marketClient,intelligence}={}){
+ const host=config.host||'127.0.0.1',port=config.port??8787;
+ if(typeof config.authSecret!=='string'||config.authSecret.length<32)throw Error('Configure a private auth secret before starting the web service');
+ if(!database&&!config.mongoUri)throw Error('Configure the independent web database');
+ if(!marketClient&&(!config.worker||!existsSync(config.worker)))throw Error('Build or configure the headless market worker first');
+ const state=resolve(config.dataDir||'web-data');mkdirSync(state,{recursive:true});
+ const mongo=database?null:new MongoClient(config.mongoUri,{serverSelectionTimeoutMS:10000});await mongo?.connect();const db=database||mongo.db(config.database||'wantotrading_web');
+ await Promise.all([
+  db.collection('user').createIndex({email:1},{unique:true}),db.collection('session').createIndex({token:1},{unique:true}),
+  db.collection('session').createIndex({expiresAt:1},{expireAfterSeconds:0}),db.collection('session').createIndex({userId:1}),
+  db.collection('account').createIndex({providerId:1,accountId:1},{unique:true}),db.collection('web_audit').createIndex({at:-1}),
+ ]);
+ const market=marketClient||createMarketClient(resolve(config.worker),join(state,'market-cache'));
+ const feeds=intelligence||createIntelligence(market);
+ let auth,origin,ready=false,closing=false;const limits=new Map(),cache=new Map(),inflight=new Map();
+ const take=(key,max,windowMs=60000)=>{const now=Date.now();let slot=limits.get(key);if(!slot||now>=slot.until){slot={until:now+windowMs,count:0};limits.set(key,slot);}if(++slot.count>max)throw fail(429,'请求过于频繁，请稍后再试');if(limits.size>10000)for(const[k,v]of limits)if(v.until<now)limits.delete(k);};
+ const sharedMarket=async query=>{const key=JSON.stringify(query),old=cache.get(key),ttl=['catalog','search'].includes(query.method)?300000:query.method==='bars'?20000:60000;if(old&&Date.now()<old.until)return old.value;if(inflight.has(key))return inflight.get(key);const job=market.call(query).then(value=>{if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,{value,until:Date.now()+ttl});return value;}).finally(()=>inflight.delete(key));inflight.set(key,job);return job;};
+ const server=createServer(async(req,res)=>{
+  const json=(status,value)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(value));};
+  try{
+   res.setHeader('referrer-policy','no-referrer');res.setHeader('x-content-type-options','nosniff');res.setHeader('x-frame-options','DENY');
+   res.setHeader('content-security-policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+   if(!ready)return json(503,{error:'服务正在启动'});
+   if(req.headers.host!==new URL(origin).host)throw fail(403,'访问地址无效');
+   if(req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')throw fail(403,'不允许跨站访问');
+   if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==origin)throw fail(403,'此操作需要同源访问');
+   // Do not trust spoofed forwarding headers. A deployment proxy is opt-in and
+   // only accepted on loopback, with its app port kept private by deployment.
+   const peer=req.socket.remoteAddress||'unknown';
+   const trusted=(config.trustedProxyPeers||[]).includes(peer.replace(/^::ffff:/,''))||config.trustLoopbackProxy&&localIP(peer);
+   const forwarded=String(req.headers['x-forwarded-for']||peer).split(',').at(-1).trim();
+   const ip=trusted&&/^[a-f0-9:.]+$/i.test(forwarded)?forwarded:peer;
+   req.headers['x-forwarded-for']=ip;delete req.headers['x-real-ip'];delete req.headers['cf-connecting-ip'];
+   const url=new URL(req.url,origin),path=url.pathname;
+   if(path==='/healthz')return json(200,{ready:true,service:'wantotrading-web'});
+   if(path==='/api/bootstrap')return json(200,{localOwner:config.localFirstOwner===true&&host==='127.0.0.1'&&localIP(new URL(origin).hostname)&&await db.collection('user').countDocuments({role:'admin'})===0,registrationOpen:(await db.collection('web_meta').findOne({_id:'settings'}))?.registrationOpen!==false});
+   if(path.startsWith('/api/auth/')){
+    const operation=path.slice('/api/auth/'.length);
+    const allowed=new Set(['sign-up/email','sign-in/email','sign-out','get-session','change-password','update-user','list-sessions','revoke-session','revoke-other-sessions']);
+    if(!allowed.has(operation))throw fail(404,'此账号操作未开放');
+    take('auth:'+ip,80);
+    if(operation==='sign-up/email'&&(await db.collection('web_meta').findOne({_id:'settings'}))?.registrationOpen===false)throw fail(403,'站点暂时关闭注册');
+    const headers=fromNodeHeaders(req.headers);let encoded;
+    if(!['GET','HEAD'].includes(req.method)){
+     const input=await body(req,16384),fields={'sign-up/email':['email','password','name','rememberMe'],'sign-in/email':['email','password','rememberMe'],'sign-out':[],'update-user':['name'],'change-password':['currentPassword','newPassword','revokeOtherSessions'],'revoke-session':['token'],'revoke-other-sessions':[]}[operation];
+     if(!input||Array.isArray(input)||typeof input!=='object'||fields&&Object.keys(input).some(k=>!fields.includes(k)))throw fail(400,'账号请求包含不允许修改的字段');
+     if(input.name!==undefined&&(typeof input.name!=='string'||!input.name.trim()||input.name.length>80))throw fail(400,'昵称须为1至80个字符');
+     encoded=JSON.stringify(input);
+    }
+    const reply=await auth.handler(new Request(origin+req.url,{method:req.method,headers,body:encoded}));
+    const out={};for(const[k,v]of reply.headers)if(k!=='set-cookie')out[k]=v;const cookies=reply.headers.getSetCookie();if(cookies.length)out['set-cookie']=cookies;
+    res.writeHead(reply.status,out);return res.end(Buffer.from(await reply.arrayBuffer()));
+   }
+   if(path==='/license'){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end(readFileSync(join(here,'LICENSE')));}
+   if(path==='/source'){const ref=/^[a-f0-9]{40}$/.test(config.sourceCommit||'')?config.sourceCommit:'dev/custom-indicators';res.writeHead(303,{location:'https://github.com/wtsgold/wantotrading/tree/'+ref});return res.end();}
+   if(assets.has(path)){
+    if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'方法不支持');
+    const file=join(here,'public',assets.get(path));if(!existsSync(file))throw fail(404,'页面资源未准备完成');
+    res.writeHead(200,{'content-type':mime[file.slice(file.lastIndexOf('.'))]||'application/octet-stream','cache-control':'no-cache'});return res.end(req.method==='HEAD'?undefined:readFileSync(file));
+   }
+   const session=await auth.api.getSession({headers:fromNodeHeaders(req.headers),query:{disableCookieCache:true}});
+   if(!session?.user)throw fail(401,'请先登录');
+   const user=await db.collection('user').findOne({_id:oid(session.user.id)});
+   if(!user||user.banned===true)throw fail(401,'账号不可用，请重新登录');
+   const userId=uid(user._id);take('api:'+userId,180);
+   if(path==='/api/me'&&req.method==='GET')return json(200,{user:summary(user),features:{emailReset:false,desktopFiles:false,customPine:false},sourceCommit:config.sourceCommit||'development'});
+   if(path==='/api/preferences'){
+    if(req.method==='GET'){const row=await db.collection('web_preferences').findOne({_id:userId});return json(200,{version:row?.version||0,preferences:row?.data||defaults()});}
+    if(req.method==='PUT'){
+     const data=await body(req);if(!Number.isInteger(data.version)||data.version<0||Object.keys(data).some(k=>!['version','preferences'].includes(k)))throw fail(400,'设置版本无效');const clean=preferences(data.preferences);
+     if(data.version===0){try{await db.collection('web_preferences').insertOne({_id:userId,data:clean,version:1,updatedAt:new Date()});}catch(e){if(e.code===11000)throw fail(409,'设置已在其他窗口更新，请刷新后重试');throw e;}return json(200,{version:1,preferences:clean});}
+     const row=await db.collection('web_preferences').findOneAndUpdate({_id:userId,version:data.version},{$set:{data:clean,updatedAt:new Date()},$inc:{version:1}},{returnDocument:'after'});if(!row)throw fail(409,'设置已在其他窗口更新，请刷新后重试');return json(200,{version:row.version,preferences:row.data});
+    }
+   }
+   if(path==='/api/market'&&req.method==='POST'){take('market:'+userId,60);const query=marketRequest(await body(req));try{return json(200,await sharedMarket(query));}catch(e){res.setHeader('retry-after','10');throw fail(503,e.message||'行情服务暂时不可用');}}
+   if(path==='/api/news'&&req.method==='GET')return json(200,await feeds.news());
+   if(path==='/api/heatmap'&&req.method==='GET')return json(200,await feeds.heatmap());
+   if(path==='/api/intelligence'&&req.method==='GET'){
+    take('intel:'+userId,20);const kind=url.searchParams.get('kind');
+    if(kind==='whales')return json(200,await feeds.whales());if(kind==='voices')return json(200,await feeds.voices());if(kind==='predictions')return json(200,await feeds.predictions());
+    if(kind==='earthquakes')return json(200,await providerJson('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson'));
+    throw fail(400,'情报类型无效');
+   }
+   if(path.startsWith('/api/admin/')){
+    if(user.role!=='admin')throw fail(403,'仅管理员可用');
+    if(path==='/api/admin/users'&&req.method==='GET'){
+     const search=(url.searchParams.get('q')||'').slice(0,80),offset=Math.min(100000,Math.max(0,Number(url.searchParams.get('offset'))||0));const filter=search?{$or:[{email:{$regex:reEscape(search),$options:'i'}},{name:{$regex:reEscape(search),$options:'i'}}]}:{};
+     const [rows,total,sessions,settings]=await Promise.all([db.collection('user').find(filter).sort({createdAt:-1}).skip(offset).limit(50).toArray(),db.collection('user').countDocuments(filter),db.collection('session').countDocuments({expiresAt:{$gt:new Date()}}),db.collection('web_meta').findOne({_id:'settings'})]);return json(200,{users:rows.map(summary),total,offset,activeSessions:sessions,registrationOpen:settings?.registrationOpen!==false});
+    }
+    if(path==='/api/admin/settings'&&req.method==='PUT'){
+     const data=await body(req);if(typeof data.registrationOpen!=='boolean'||Object.keys(data).length!==1)throw fail(400,'管理设置无效');await db.collection('web_meta').updateOne({_id:'settings'},{$set:data},{upsert:true});await db.collection('web_audit').insertOne({actor:userId,action:'registration',value:data.registrationOpen,at:new Date()});return json(200,data);
+    }
+    if(path==='/api/admin/audit'&&req.method==='GET'){const rows=await db.collection('web_audit').find().sort({at:-1}).limit(100).toArray();return json(200,{rows});}
+    const match=path.match(/^\/api\/admin\/users\/([a-f0-9]{24})$/i);
+    if(match&&req.method==='POST'){
+     const target=match[1],data=await body(req);if(Object.keys(data).length!==1||!['disable','enable','revoke','makeAdmin','makeUser'].includes(data.action))throw fail(400,'管理操作无效');
+     const owner=await db.collection('web_meta').findOne({_id:'owner'});
+     if(target===userId||target===owner?.userId)throw fail(400,'不能在此修改自己或站点所有者');
+     const change={disable:{banned:true,banReason:'站点管理员停用'},enable:{banned:false,banReason:null,banExpires:null},makeAdmin:{role:'admin'},makeUser:{role:'user'}}[data.action];
+     const targetUser=await db.collection('user').findOne({_id:oid(target)});if(!targetUser)throw fail(404,'用户不存在');
+     if(change)await db.collection('user').updateOne({_id:oid(target)},{$set:{...change,updatedAt:new Date()}});
+     if(data.action!=='enable')await db.collection('session').deleteMany({userId:{$in:[target,oid(target)]}});
+     await db.collection('web_audit').insertOne({actor:userId,target,action:data.action,at:new Date()});return json(200,{ok:true});
+    }
+   }
+   throw fail(404,'页面或接口不存在');
+  }catch(error){if(!res.headersSent){if(error.status===429)res.setHeader('retry-after','60');json(error.status||500,{error:error.status?error.message:'服务暂时不可用，请稍后重试'});}else res.end();}
+ });
+ server.headersTimeout=15000;server.requestTimeout=30000;
+ try{await new Promise((ok,no)=>{server.once('error',no);server.listen(port,host,ok);});}catch(error){feeds.close();await market.close();await mongo?.close();throw error;}
+ origin=config.publicUrl||`http://127.0.0.1:${server.address().port}`;const parsed=new URL(origin);if(parsed.origin!==origin||!['http:','https:'].includes(parsed.protocol)){server.close();await mongo?.close();throw Error('PUBLIC_URL must be an exact origin without a trailing slash');}
+ if(!localIP(parsed.hostname)&&parsed.protocol!=='https:'){server.close();await mongo?.close();throw Error('Public web deployments require HTTPS');}
+ try{auth=createAuth({db,origin,secret:config.authSecret,localOwner:config.localFirstOwner===true&&host==='127.0.0.1'&&localIP(parsed.hostname)});}catch(error){server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();throw error;}ready=true;
+ return {url:origin,server,db,auth,async close(){if(closing)return;closing=true;ready=false;server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();}};
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ const config={host:process.env.WANTO_HOST||'127.0.0.1',port:Number(process.env.PORT||8787),publicUrl:process.env.PUBLIC_URL,mongoUri:process.env.MONGODB_URI||`mongodb://${encodeURIComponent(process.env.WANTO_MONGO_USER||'wantoweb')}:${encodeURIComponent(process.env.WANTO_MONGO_PASSWORD||'')}@${process.env.WANTO_MONGO_HOST||'mongo'}:27017/wantotrading_web?authSource=wantotrading_web`,database:'wantotrading_web',worker:process.env.WANTO_MARKET_BINARY,dataDir:process.env.WANTO_WEB_DATA||'web-data',authSecret:process.env.WANTO_AUTH_SECRET,sourceCommit:process.env.SOURCE_COMMIT,trustedProxyPeers:(process.env.TRUSTED_PROXY_PEERS||'').split(',').map(v=>v.trim()).filter(Boolean)};
+ try{const app=await startWeb(config);process.stdout.write('wantotrading Web: '+app.url+'\n');for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>app.close().then(()=>process.exit(0)));}catch{process.stderr.write('Web startup failed; check database, public URL, auth secret and worker settings.\n');process.exitCode=1;}
+}

@@ -13,6 +13,11 @@
 
 ## Unreleased
 
+- Add an independent browser edition with unified Better Auth accounts,
+  private per-user settings/watchlists and role-protected user management.
+- Add browser candles, independent chart layouts, public research/news/heatmap
+  and intelligence views, with a headless data worker and deployment recipes.
+
 - Hide market-heatmap advertising slots; keep source and license credits.
 - Start intelligence at a global globe view and retain a Chinese/English picker.
 - Add free public crypto, US and A-share research through the desktop data

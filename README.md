@@ -22,6 +22,11 @@ This fork is branded **wantotrading**, based on [Opentern](https://github.com/ah
 
 The right rail also opens independently installed global, intelligence, stock-research and market-heatmap workspaces. See [stock workspace setup and data coverage](integrations/stock-panels/README.md); optional provider keys and data-source setup are separate from the desktop chart.
 
+A separate [browser edition](web/README.md) adds unified accounts, private
+watchlists/layouts and a user-management page. It includes chart/research/news
+workspaces and deployment files; desktop scripts, agents and full backtesting
+have not been migrated. No public website is deployed by installing the desktop.
+
 ## Features
 
 **Laid out like TradingView.** Drawing tools on the left, symbol and interval in

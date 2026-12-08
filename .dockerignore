@@ -1,0 +1,12 @@
+.git
+**/node_modules
+target
+**/.env
+**/.env.local
+**/*.db
+**/*.db-wal
+**/*.db-shm
+web-data
+CLAUDE.local.md
+**/local-secrets.json
+**/runtime-private.json

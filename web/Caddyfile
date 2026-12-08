@@ -1,0 +1,6 @@
+{$WANTO_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy app:8787 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}
