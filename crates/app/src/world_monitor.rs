@@ -344,16 +344,26 @@ impl App {
     pub(crate) fn world_monitor_page(&mut self, ui: &mut egui::Ui, t: &Theme) {
         self.dashboard_page(ui, t, Dashboard::WorldMonitor);
     }
+    pub(crate) fn browser_surface(&self) -> serde_json::Value {
+        if self.settings.is_some() {
+            return serde_json::Value::Null;
+        }
+        let (key, kind) = match self.layout.widget {
+            Some(Widget::WorldMonitor) => ("world", Dashboard::WorldMonitor),
+            Some(Widget::Osiris) => ("intel", Dashboard::Osiris),
+            Some(Widget::TickStock) => ("research", Dashboard::TickStock),
+            Some(Widget::OpenStock) => ("markets", Dashboard::OpenStock),
+            _ => return serde_json::Value::Null,
+        };
+        let monitor = self.dashboard(kind);
+        monitor.rect.map_or(
+            serde_json::Value::Null,
+            |r| serde_json::json!({"key":key,"rect":[r.min.x,r.min.y,r.max.x,r.max.y],"hint":monitor.rail_hint}),
+        )
+    }
     pub(crate) fn dashboard_page(&mut self, ui: &mut egui::Ui, t: &Theme, kind: Dashboard) {
         if crate::browser_worker::enabled() {
-            let key = match kind {
-                Dashboard::WorldMonitor => "world",
-                Dashboard::Osiris => "intel",
-                Dashboard::TickStock => "research",
-                Dashboard::OpenStock => "markets",
-            };
-            crate::browser_worker::open(&format!("https://wantotrading.invalid/workspace/{key}"));
-            self.layout.widget = Some(Widget::Watchlist);
+            self.dashboard_mut(kind).rect = Some(ui.available_rect_before_wrap());
             return;
         }
 

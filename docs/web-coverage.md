@@ -7,6 +7,12 @@ Ordinary users cannot access administration. Disabled users and revoked sessions
 cannot reuse a module claim/cookie. An account never selects another account's data
 directory or database through an HTTP argument.
 
+The normal browser entry uses the original desktop shell edge-to-edge: original
+top toolbar, drawing tools, chart panes, bottom tabs and right rail. There is no
+additional left navigation or browser dashboard header. Full integrated pages use
+the original content rectangle while the rail remains available. Browser account
+and administration pages open from the extra account icon near the rail's bottom.
+
 | Area | Browser entry and implementation | Verification / conditions |
 |---|---|---|
 | Original trading UI | Complete trading workspace: live original egui app, meshes/textures rendered in WebGL, pointer/keyboard/IME forwarded | Live Windows browser frames and interaction tested; original chart/drawing/replay/lab/paper code is reused |

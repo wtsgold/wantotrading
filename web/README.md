@@ -12,6 +12,13 @@ and the four complete integrated applications. Every entry is gated by the same
 verified account. Integrated pages are retained when switching sections.
 See [coverage and verification](../docs/web-coverage.md) for exact boundaries.
 
+After login, the original desktop trading shell fills the browser viewport. Its
+toolbar, drawing tools, bottom tabs and right-hand icon rail are the navigation.
+Integrated applications occupy the same content rectangle as their desktop
+webviews, retaining the original rail and cached pages. The browser adds account
+access at the bottom of that rail; account administration and supplementary cloud
+tools live there. Old chart/heatmap links open the corresponding desktop views.
+
 The browser talks to this server, not directly to the foreign market sources.
 Public data and its cache are shared; account settings are keyed by the verified
 session user ID. Password hashes/sessions use Better Auth. Cookies are separate
@@ -42,8 +49,14 @@ Background instances can be stopped normally with
 
 ## Deploy to a server
 
-No server/domain has been selected yet. These files prepare deployment; no
-public service has been launched. Install Docker/Compose on the target server:
+No server/domain has been selected yet. The desktop-matching default UI requires
+the complete per-user terminal runtime. Configure the dedicated Linux gateway and
+isolated terminal/module images described under **Full integrated workspaces and
+isolated runtimes** before opening the site to other users. Images have not been
+built or verified on this Windows host.
+
+The smaller Compose definition below provides the account/data services and
+browser-native APIs; it does not provision complete per-user trading runtimes:
 
 ```sh
 node web/create-env.mjs

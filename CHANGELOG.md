@@ -13,6 +13,10 @@
 
 ## Unreleased
 
+- Make the original desktop trading UI the browser's default, remove the outer
+  dashboard navigation, and retain the original right rail while switching full
+  integrated pages. Keep account administration accessible from that rail.
+
 - Extend the unified account to all four complete integrated workspaces with
   one-time SSO claims, immediate session revocation, isolated per-user state and
   account-scoped persistent module preferences.

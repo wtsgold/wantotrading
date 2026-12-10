@@ -10,11 +10,20 @@ use std::sync::{Mutex, OnceLock};
 
 static LINKS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
 static COMMANDS: OnceLock<Mutex<Vec<Value>>> = OnceLock::new();
+static RAIL_TARGETS: OnceLock<Mutex<std::collections::BTreeMap<String, Value>>> = OnceLock::new();
 type Pickers = std::collections::HashMap<u64, crossbeam_channel::Sender<Vec<std::path::PathBuf>>>;
 static PICKERS: OnceLock<Mutex<Pickers>> = OnceLock::new();
 static NEXT_PICKER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 pub(crate) fn enabled() -> bool {
     std::env::var_os("WANTO_BROWSER_WORKER").is_some()
+}
+pub(crate) fn rail_target(key: &str, label: &str, rect: egui::Rect) {
+    if enabled() {
+        RAIL_TARGETS.get_or_init(Default::default).lock().unwrap().insert(
+            key.into(),
+            json!({"key":key,"label":label,"rect":[rect.min.x,rect.min.y,rect.max.x,rect.max.y]}),
+        );
+    }
 }
 pub(crate) fn open(url: &str) {
     LINKS.get_or_init(Default::default).lock().unwrap().push(url.into());
@@ -149,6 +158,49 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
             return Err("Frame input too large".into());
         }
         let q: Value = serde_json::from_str(&line).map_err(|_| "Invalid frame")?;
+        if let Some(route) = q["navigate"].as_str() {
+            use crate::shell::{Tab, Widget};
+            app.chart_home();
+            app.layout.widget = match route {
+                "world" => Some(Widget::WorldMonitor),
+                "intel" => Some(Widget::Osiris),
+                "research" => Some(Widget::TickStock),
+                "markets" => Some(Widget::OpenStock),
+                "alerts" => Some(Widget::Alerts),
+                "scanner" => Some(Widget::MarketScan),
+                _ => Some(Widget::Watchlist),
+            };
+            if route == "scripts" {
+                app.layout.tab = Some(Tab::Editor);
+            }
+        }
+        if let Some(action) = q["railAction"].as_str() {
+            use crate::shell::Widget;
+            match action {
+                "home" => app.chart_home(),
+                "theme" => app.toggle_dark(&ctx),
+                "shortcuts" => app.open_settings(crate::settings::Cat::Shortcuts),
+                "account" => {
+                    app.chart_home();
+                    open("https://wantotrading.invalid/workspace/account");
+                }
+                key => {
+                    if let Ok(widget) = serde_json::from_value::<Widget>(json!(key)) {
+                        app.layout.widget = if app.layout.widget == Some(widget) {
+                            None
+                        } else {
+                            Some(widget)
+                        };
+                    }
+                }
+            }
+            if !matches!(
+                action,
+                "theme" | "account" | "WorldMonitor" | "Osiris" | "TickStock" | "OpenStock"
+            ) {
+                open("https://wantotrading.invalid/workspace/terminal");
+            }
+        }
         if let Some(acks) = q["nativeAcks"].as_array() {
             for ack in acks.iter().take(2000) {
                 if let Some(id) = ack["id"].as_i64()
@@ -240,6 +292,7 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
             focused: true,
             ..Default::default()
         };
+        RAIL_TARGETS.get_or_init(Default::default).lock().unwrap().clear();
         let mut out = ctx.run_ui(raw, |ui| {
             if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| app.frame(ui))).is_err() {
                 app.recover();
@@ -314,6 +367,16 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
         pending_events.retain(|id, _| live.contains(id));
         let native_events: Vec<_> = pending_events.values().cloned().collect();
         let result = json!({"width":width,"height":height,"meshes":meshes,"textures":textures,"free":out.textures_delta.free.iter().map(|id|format!("{id:?}")).collect::<Vec<_>>(),"cursor":format!("{:?}",out.platform_output.cursor_icon),"commands":commands,"activeAlerts":if crate::daemon::background_on(&app.store){app.alerts.list.iter().filter(|(a,_)|a.active).count()}else{0},"nativeAlerts":app.alerts.list.iter().take(1000).map(|(a,_)|json!({"id":a.id,"name":a.name,"symbol":a.symbol,"tf":a.tf,"enabled":a.active})).collect::<Vec<_>>(),"nativeEvents":native_events});
+        let mut result = result;
+        result["surface"] = app.browser_surface();
+        result["rail"] = json!(
+            RAIL_TARGETS
+                .get_or_init(Default::default)
+                .lock()
+                .unwrap()
+                .values()
+                .collect::<Vec<_>>()
+        );
         out.textures_delta.clear();
         serde_json::to_writer(&mut output, &result).map_err(|e| e.to_string())?;
         output.write_all(b"\n").map_err(|e| e.to_string())?;

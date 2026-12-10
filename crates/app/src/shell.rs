@@ -988,7 +988,7 @@ impl App {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             // All workspace entries stay reachable at the minimum window height.
-            let count = (Widget::ALL.len() + 3) as f32;
+            let count = (Widget::ALL.len() + 3 + usize::from(crate::browser_worker::enabled())) as f32;
             let update_space = if self.updater.prompt() { 38.0 } else { 0.0 };
             let side = ((ui.available_height() - update_space - (count - 1.0) * 4.0) / count).clamp(24.0, 34.0);
             let home = w::tool_button(
@@ -1007,7 +1007,11 @@ impl App {
             self.osiris.rail_hint(&home, tr("Chart home"));
             self.tick_stock.rail_hint(&home, tr("Chart home"));
             self.open_stock.rail_hint(&home, tr("Chart home"));
+            crate::browser_worker::rail_target("home", tr("Chart home"), home.rect);
             if home.clicked() {
+                if crate::browser_worker::enabled() {
+                    crate::browser_worker::open("https://wantotrading.invalid/workspace/terminal");
+                }
                 self.chart_home();
             }
             for wd in Widget::ALL {
@@ -1021,6 +1025,7 @@ impl App {
                 self.osiris.rail_hint(&resp, tr(wd.title()));
                 self.tick_stock.rail_hint(&resp, tr(wd.title()));
                 self.open_stock.rail_hint(&resp, tr(wd.title()));
+                crate::browser_worker::rail_target(&format!("{wd:?}"), tr(wd.title()), resp.rect);
                 // An agent waiting for an answer, or done meanwhile.
                 if wd == Widget::Claude
                     && let Some(c) = self.claude.dot(t)
@@ -1043,6 +1048,14 @@ impl App {
                     );
                 }
                 if resp.clicked() {
+                    if crate::browser_worker::enabled()
+                        && !matches!(
+                            wd,
+                            Widget::WorldMonitor | Widget::Osiris | Widget::TickStock | Widget::OpenStock
+                        )
+                    {
+                        crate::browser_worker::open("https://wantotrading.invalid/workspace/terminal");
+                    }
                     self.layout.widget = if active { None } else { Some(wd) };
                 }
             }
@@ -1059,6 +1072,7 @@ impl App {
                 self.osiris.rail_hint(&theme, tip);
                 self.tick_stock.rail_hint(&theme, tip);
                 self.open_stock.rail_hint(&theme, tip);
+                crate::browser_worker::rail_target("theme", tip, theme.rect);
                 if theme.clicked() {
                     self.toggle_dark(ui.ctx());
                 }
@@ -1071,8 +1085,20 @@ impl App {
                 self.osiris.rail_hint(&shortcuts, tr("Keyboard shortcuts"));
                 self.tick_stock.rail_hint(&shortcuts, tr("Keyboard shortcuts"));
                 self.open_stock.rail_hint(&shortcuts, tr("Keyboard shortcuts"));
+                crate::browser_worker::rail_target("shortcuts", tr("Keyboard shortcuts"), shortcuts.rect);
                 if shortcuts.clicked() {
+                    if crate::browser_worker::enabled() {
+                        crate::browser_worker::open("https://wantotrading.invalid/workspace/terminal");
+                    }
                     self.open_settings(crate::settings::Cat::Shortcuts);
+                }
+                if crate::browser_worker::enabled() {
+                    let account = w::tool_button(ui, t, ph::USERS, tr("Account"), false, side);
+                    crate::browser_worker::rail_target("account", tr("Account"), account.rect);
+                    if account.clicked() {
+                        self.chart_home();
+                        crate::browser_worker::open("https://wantotrading.invalid/workspace/account");
+                    }
                 }
                 if self.updater.prompt() {
                     self.update_button(ui, t);
