@@ -11,7 +11,10 @@ const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..'),target=resolve(
 if(existsSync(target)&&readdirSync(target).length)throw Error('Build context must be empty; existing files were preserved');
 if(execFileSync('git',['status','--porcelain'],{cwd:repo,encoding:'utf8'}).trim())throw Error('Commit reviewed source before preparing a runtime context');
 mkdirSync(target,{recursive:true});
-const sourceTar=join(target,'source.tar');execFileSync('git',['archive','--format=tar','-o',sourceTar,'HEAD'],{cwd:repo});execFileSync('tar',['-xf',sourceTar,'-C',target]);
+const sourceTar=join(target,'source.tar');execFileSync('git',['archive','--format=tar','-o',sourceTar,'HEAD'],{cwd:repo});
+// The tracked AGENTS.md symlink is a documentation alias. Windows tar cannot
+// create it without symlink privileges; retain its text in the build context.
+execFileSync('tar',['-xf',sourceTar,'-C',target,'--exclude=AGENTS.md']);copyFileSync(join(target,'CLAUDE.md'),join(target,'AGENTS.md'));
 if(source){
  const root=resolve(source),tracked=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean),dest=join(target,'prepared-module');mkdirSync(dest);
  const safe=path=>!/(^|\/)(?:\.git|node_modules|\.venv|data|cache|logs|__pycache__)(\/|$)/.test(path)&&!/(^|\/)(?:\.env(?:\..*)?|local-secrets\.json|runtime(?:-private)?\.json)$|\.(?:db|sqlite|pem|key)(?:-|$)/i.test(path);
