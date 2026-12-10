@@ -5,12 +5,12 @@ management page and isolated personal workspaces. Reuses the same Better Auth
 and MongoDB account stack as the integrated OpenStock project. It does not reuse
 the desktop integration's auto-login account or its private database.
 
-Implemented: crypto/US/A-share candles, one/two/four independent charts, SMA/EMA/
-Wilder RSI, symbol search, timezone settings, private watchlists, current research
-metrics/news/books, Binance USDT heatmap, market-filtered news, a global USGS
-earthquake globe, existing whale/X/Polymarket adapters and an admin workspace.
-Admin operations include user search, disable/enable, session revocation, roles,
-registration controls and audit history. Ordinary users cannot use admin APIs.
+The browser now offers both the original complete egui trading workspace and
+browser-native charts, a private Pine folder/editor, all 102 built-ins, native
+strategy reports, multi-timeframe closed-bar scans, persistent alerts/messages
+and the four complete integrated applications. Every entry is gated by the same
+verified account. Integrated pages are retained when switching sections.
+See [coverage and verification](../docs/web-coverage.md) for exact boundaries.
 
 The browser talks to this server, not directly to the foreign market sources.
 Public data and its cache are shared; account settings are keyed by the verified
@@ -23,10 +23,10 @@ demoted through the web UI. First public signups never become administrators.
 ## Local preview (Node 24+, MongoDB executable, Rust toolchain)
 
 ```sh
-cargo build --release --locked -p opentern-data --bin wanto-market-worker
+cargo build --release --locked -p opentern-data --bin wanto-market-worker -p opentern-pine --bin wanto-analysis-worker -p opentern --bin opentern
 cd web
 npm ci --ignore-scripts
-node local.mjs --data-dir /private/web-data --mongo /path/to/mongod --worker /path/to/wanto-market-worker --port 8787
+node local.mjs --data-dir /private/web-data --mongo /path/to/mongod --worker /path/to/wanto-market-worker --port 8787 --analysis /path/to/wanto-analysis-worker --terminal /path/to/opentern
 ```
 
 Open the printed loopback URL. This launcher starts its **own** authenticated
@@ -34,6 +34,9 @@ Mongo instance and database, separate from all desktop data. Only in this
 loopback-only mode, the first local signup becomes the owner. There is no
 default password. Runtime secrets stay outside source control. Close with Ctrl+C;
 an owned parent process may pass `--parent-stdio` for pipe-based shutdown.
+On Windows, keep `WebView2Loader.dll` beside the complete trading executable;
+copying only that executable can cause the Windows loader to reject it before
+the browser worker starts. The data and analysis workers do not need this DLL.
 Background instances can be stopped normally with
 `node stop-local.mjs /private/web-data`; this does not force-kill any process.
 
@@ -86,9 +89,21 @@ folders, bot tokens, watchlists or account files into the deployment.
   media references are labelled secondhand. Polymarket is monitoring only.
 - Email verification and reset delivery are not configured. Password changes
   and user revocation work; no verification/reset email is silently promised.
-- Desktop Python/Pine/local file execution, trading agents, alert-bot credentials,
-  full strategy backtesting and all original desktop map layers are not exposed
-  by this first web version. There are no trade/withdrawal/payment endpoints.
+- The complete trading workspace runs the original engine under an account-specific
+  working directory. Python and CLI agents require an isolated runtime for public
+  users, plus the user's own libraries/CLI installation and provider authorization.
+  Raw local trading and integrated-module runtimes are available only to a site
+  administrator on loopback; other accounts require isolated containers.
+- Local desktop data is never automatically imported. File/folder selection becomes
+  a browser upload into the user's virtual workspace; exports and screenshots become
+  authenticated downloads. Original import preview/backup and Python trust rules stay.
+- Central browser price/Pine alerts run after the page closes. The complete trading
+  workspace retains its original alert editor, conditions and frequencies. Its enabled
+  background monitoring continues on the server and resumes after service restart;
+  occurrences and delivery receipts also appear in the unified message list. Original
+  monitoring-off and once-only settings are respected. Native credentials use a
+  separately keyed, account-specific encrypted file, without host keychain access.
+  There are no live trade/withdrawal/payment endpoints.
 
 Run `npm test`. Set `WANTO_TEST_MONGO` to an existing MongoDB executable to run
 the real isolated authentication/database tests (otherwise they are explicitly
@@ -96,3 +111,54 @@ skipped). The local preview is exercised on Windows. Docker definitions require
 verification on the deployment server; no Docker engine is present on this host.
 
 AGPL-3.0-only for this independent web module; retain the source/license links.
+
+## Full integrated workspaces and isolated runtimes
+
+`WANTO_WORKSPACES_FILE` points to a private server-owned JSON descriptor (example:
+`workspaces.example.json`). The local launcher reads `workspaces.json` in its own
+web data directory. Local descriptors use an existing adapted `root`, optional
+`python`/`mongo`, public `archive`, and a free loopback `port`. These are build
+paths, never a desktop user's state directory. User state is assigned separately.
+
+Public descriptors require `image` per module and HTTPS `publicUrl` on subdomains
+of the same site. Set `WANTO_TERMINAL_IMAGE` to the isolated trading image. The
+public runtime manager refuses unisolated module and trading processes. It starts
+an unprivileged container per user/workspace with CPU, memory and process limits;
+only that user's data directory is mounted. Control files stay outside writable
+user mounts. Host provider credentials and the authentication database URI are
+never passed into user runtimes.
+
+The full runtime manager is intended to run as a dedicated host service on Linux
+with access to its Docker engine, behind HTTPS. Do not mount a Docker socket into
+an application or user container. The simpler `compose.yaml` runs the browser-native
+edition without granting its app access to Docker. For full workspaces, run the
+Node gateway as that dedicated service and route the module domains through the
+HTTPS proxy to its loopback gateway ports. Mongo remains authenticated/private.
+
+Create clean build contexts only after committing the reviewed source:
+
+```sh
+node web/prepare-runtime.mjs --output /private/terminal-context
+docker build -f /private/terminal-context/web/full-runtime.Dockerfile --target terminal -t wantotrading-terminal:reviewed /private/terminal-context
+node web/prepare-runtime.mjs --output /private/world-context --application world-monitor --source /build/worldmonitor --archive /build/worldmonitor-source.zip
+docker build -f /private/world-context/web/full-runtime.Dockerfile --target module -t wantotrading-world:reviewed /private/world-context
+```
+
+Repeat the module command for `osiris`, `tick-stock-panel`, `openstock`, using the
+adapted build and actual corresponding source archive from the existing installers.
+The context exporter copies tracked adapted sources and built assets; it excludes
+host dependencies, environments, databases, logs and user state. Images install
+Linux dependencies from their lockfiles. Match `RUNTIME_UID` to the dedicated
+service user's UID and keep its state directories private. Reference a reviewed
+image digest when deploying. Module domains need DNS/TLS and loopback proxy rules;
+no public domain has been configured here. Container image builds and live isolated
+Python/CLI execution still need verification on the actual Linux deployment host.
+
+Before enabling hosted execution, run `web/configure-runtime-network.sh` as a
+root-owned boot service on the Linux host. It creates a dedicated IPv4 network,
+blocks worker-to-worker traffic and new connections to private/link-local ranges
+(including cloud metadata), then records readiness under `/run/wantotrading`.
+Set `WANTO_EGRESS_READY_FILE=/run/wantotrading/egress.json` for the unprivileged
+manager. The manager refuses to start containers without the matching network
+and readiness record. Reapply the rules before the gateway on every boot; verify
+this host policy on the actual Docker/firewall backend before public use.

@@ -106,6 +106,13 @@ impl Folders {
 /// Opens the system's folder picker without blocking the UI.
 fn pick_folder(title: &str, start: &std::path::Path) -> crossbeam_channel::Receiver<Option<std::path::PathBuf>> {
     let (tx, rx) = crossbeam_channel::bounded(1);
+    if crate::browser_worker::enabled() {
+        let picked = crate::browser_worker::pick("folder");
+        std::thread::spawn(move || {
+            let _ = tx.send(picked.recv().ok().and_then(|p| p.into_iter().next()));
+        });
+        return rx;
+    }
     // Made here (some platforms need the UI thread), awaited on another.
     let fut = rfd::AsyncFileDialog::new()
         .set_title(title)
@@ -406,7 +413,7 @@ impl App {
     }
 
     pub(crate) fn choose_scripts_folder(&mut self) {
-        if self.folders.picking.is_none() && !crate::app::headless() {
+        if self.folders.picking.is_none() && (!crate::app::headless() || crate::browser_worker::enabled()) {
             self.folders.picking = Some((
                 Folder::Scripts,
                 pick_folder(tr("Choose a scripts folder"), &self.scripts_dir()),

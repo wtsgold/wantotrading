@@ -20,6 +20,7 @@ macro_rules! shortcut {
 use crate::i18n::tr;
 mod alerts;
 mod app;
+mod browser_worker;
 mod chart;
 mod claude;
 mod daemon;
@@ -95,6 +96,16 @@ OPTIONS:
 const LICENSES: &str = include_str!("../../../THIRD-PARTY-LICENSES.txt");
 
 fn main() -> eframe::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--browser-worker") {
+        let dir = std::env::args()
+            .nth(2)
+            .ok_or_else(|| "Missing browser account workspace".to_string());
+        if let Err(error) = dir.and_then(|d| browser_worker::run(std::path::Path::new(&d))) {
+            eprintln!("Browser worker: {error}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     if std::env::args().nth(1).as_deref() == Some("--market-data-worker") {
         let result = std::env::args()
             .nth(2)

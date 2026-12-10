@@ -3,16 +3,17 @@
 //! that draw, like Zig Zag). Coordinates are bars (index or time) and
 //! prices; the chart maps them to its pane.
 
+use serde::Serialize;
 use std::sync::Arc;
 
 /// Where a drawing's x coordinates are measured.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum XLoc {
     BarIndex,
     BarTime,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Label {
     pub x: i64,
     pub y: f64,
@@ -30,7 +31,7 @@ pub struct Label {
     pub tooltip: Arc<str>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Line {
     pub x1: i64,
     pub y1: f64,
@@ -45,7 +46,7 @@ pub struct Line {
     pub width: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PineBox {
     pub left: i64,
     pub top: f64,
@@ -64,7 +65,7 @@ pub struct PineBox {
     pub text_valign: Arc<str>,
 }
 
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Clone, Debug, PartialEq, Default, Serialize)]
 pub struct TableCell {
     pub text: Arc<str>,
     pub width: f64,
@@ -77,7 +78,7 @@ pub struct TableCell {
     pub tooltip: Arc<str>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Table {
     /// "top_left", "middle_center", "bottom_right", …
     pub position: Arc<str>,
@@ -95,14 +96,14 @@ pub struct Table {
 }
 
 /// A fill between two lines, resolved to their coordinates.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Linefill {
     pub a: Line,
     pub b: Line,
     pub color: u32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Polyline {
     pub points: Vec<(i64, f64)>,
     pub xloc: XLoc,
@@ -115,7 +116,7 @@ pub struct Polyline {
 }
 
 /// Everything a script has drawn, oldest first.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Drawings {
     pub labels: Vec<Label>,
     pub lines: Vec<Line>,

@@ -14,7 +14,7 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)
     try {
         $entries = @($zip.Entries | ForEach-Object FullName)
-        foreach ($required in @('web/server.mjs','web/public/index.html','web/package-lock.json','web/compose.yaml','web/Dockerfile','crates/data/src/bin/wanto-market-worker.rs')) {
+        foreach ($required in @('web/server.mjs','web/public/index.html','web/package-lock.json','web/compose.yaml','web/Dockerfile','crates/data/src/bin/wanto-market-worker.rs','crates/pine/src/bin/wanto-analysis-worker.rs','crates/app/src/browser_worker.rs','web/workspaces.mjs','web/full-runtime.Dockerfile')) {
             if ($entries -notcontains ('wantotrading/' + $required)) { throw ('Missing deployment source: ' + $required) }
         }
         if ($entries | Where-Object { $_ -match '(?:^|/)(?:node_modules|web-data|local-data)(?:/|$)|(?:^|/)(?:\.env|local-secrets\.json|runtime-private\.json|run-control\.json|stop-request\.json|\.wantotrading-web-state)$|\.db(?:-wal|-shm)?$' }) { throw 'Private or runtime files found in source archive' }

@@ -62,7 +62,7 @@ function sameToken(left, right) {
   return typeof left === 'string' && /^[a-f0-9]{64}$/.test(left) && left.length === right.length && timingSafeEqual(Buffer.from(left), Buffer.from(right));
 }
 
-export async function startHost({root, state, port = 0, parentInput = process.stdin, apiFactory, fetchJson = providerJson, createAisSocket, fetchRanking=rankingHtml}) {
+export async function startHost({root, state, port = 0, bindHost = '127.0.0.1', parentInput = process.stdin, apiFactory, fetchJson = providerJson, createAisSocket, fetchRanking=rankingHtml}) {
   const token = randomBytes(32).toString('hex');
   const apiToken = randomBytes(32).toString('hex');
   const signingKey=join(state,'session-secret');
@@ -216,7 +216,7 @@ export async function startHost({root, state, port = 0, parentInput = process.st
   host.requestTimeout=35000;
   host.headersTimeout=10000;
   host.maxConnections=64;
-  await new Promise((ok,no)=>{host.once('error',no);host.listen(port,'127.0.0.1',ok);});
+  await new Promise((ok,no)=>{host.once('error',no);host.listen(port,bindHost,ok);});
   ownOrigin=`http://127.0.0.1:${host.address().port}`;
   let closed=false;
   const close=async()=>{if(closed)return;closed=true;clearInterval(poll);ais.close();whales.close();social.close();host.closeAllConnections();await new Promise(ok=>host.close(ok));await api.close();};

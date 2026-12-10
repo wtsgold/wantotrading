@@ -68,6 +68,9 @@ impl App {
             }
             Snap::Save => match self.save_png(&crop) {
                 Ok(path) => {
+                    if crate::browser_worker::enabled() {
+                        crate::browser_worker::download(&path);
+                    }
                     let name = path
                         .file_name()
                         .map(|n| n.to_string_lossy().to_string())
@@ -143,7 +146,7 @@ fn downscale(img: &egui::ColorImage, k: usize) -> egui::ColorImage {
 }
 
 /// An image as PNG bytes.
-fn png_bytes(img: &egui::ColorImage) -> Result<Vec<u8>, String> {
+pub(crate) fn png_bytes(img: &egui::ColorImage) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     let [w, h] = img.size;
     {

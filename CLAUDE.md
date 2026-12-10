@@ -10,11 +10,12 @@ Stock setup and exact provider coverage are in
 `integrations/stock-panels/README.md`; these are local applications, not a
 unified multi-user cloud platform.
 
-`web/` is a separate first web edition with Better Auth/MongoDB accounts,
+`web/` is a separate web edition with Better Auth/MongoDB accounts,
 per-user workspaces and an admin page. It reuses public data through the
 headless `wanto-market-worker` binary, never the desktop user store or agents.
-See `web/README.md` for local setup, deployment and intentionally deferred
-desktop features. The independent web module is AGPL-3.0-only; core stays MIT.
+Its authenticated gateways retain all four complete applications. The original
+egui UI also runs through a per-user browser backend; public Python/CLI runtimes
+require isolated containers. See `web/README.md` and `docs/web-coverage.md`. The independent web module is AGPL-3.0-only; core stays MIT.
 
 This file is the shared memory of every session that works on the repo: the decisions,
 the rules and where to find the rest. Keep it a briefing, not a diary: feature details go

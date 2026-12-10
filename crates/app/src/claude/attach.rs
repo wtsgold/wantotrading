@@ -163,6 +163,9 @@ pub fn from_clipboard(dir: &Path) -> Result<Vec<PathBuf>, String> {
 /// Opens the system's file picker without blocking the UI; the files
 /// arrive on the returned channel.
 pub fn pick() -> Receiver<Vec<PathBuf>> {
+    if crate::browser_worker::enabled() {
+        return crate::browser_worker::pick("files");
+    }
     let (tx, rx) = crossbeam_channel::bounded(1);
     // Made here (some platforms need the UI thread), awaited on another.
     let fut = rfd::AsyncFileDialog::new().set_title(tr("Attach files")).pick_files();

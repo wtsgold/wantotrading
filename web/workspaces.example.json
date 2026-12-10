@@ -1,0 +1,6 @@
+{
+  "world": {"image":"wantotrading-world:reviewed","port":8788,"publicUrl":"https://world.example.com"},
+  "intel": {"image":"wantotrading-intel:reviewed","port":8789,"publicUrl":"https://intel.example.com"},
+  "research": {"image":"wantotrading-research:reviewed","port":8790,"publicUrl":"https://research.example.com"},
+  "markets": {"image":"wantotrading-markets:reviewed","port":8791,"publicUrl":"https://markets.example.com"}
+}

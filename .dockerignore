@@ -10,3 +10,5 @@ web-data
 CLAUDE.local.md
 **/local-secrets.json
 **/runtime-private.json
+
+**/native-secrets.enc

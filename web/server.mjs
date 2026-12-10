@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {createServer} from 'node:http';
-import {readFileSync,mkdirSync,existsSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {readFileSync,mkdirSync,existsSync,createReadStream} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {MongoClient} from 'mongodb';
 import {fromNodeHeaders} from 'better-auth/node';
 import {createAuth,userKey} from './auth.mjs';
+import {createWorkspaces} from './workspaces.mjs';
+import {createAnalysis} from './analysis.mjs';
+import {createAlerts} from './alerts.mjs';
+import {createTerminals} from './terminal.mjs';
 import {createMarketClient} from '../integrations/stock-panels/market-client.mjs';
 import {createIntelligence,providerJson} from './intelligence.mjs';
 import {preferences,defaults,marketRequest,fail} from './model.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
-const assets=new Map([['/','index.html'],['/index.html','index.html'],['/main.mjs','main.mjs'],['/chart.mjs','chart.mjs'],['/styles.css','styles.css'],['/favicon.svg','favicon.svg'],['/world.json','world.json']]);
+const assets=new Map([['/','index.html'],['/index.html','index.html'],['/main.mjs','main.mjs'],['/chart.mjs','chart.mjs'],['/styles.css','styles.css'],['/favicon.svg','favicon.svg'],['/world.json','world.json'],['/analysis-ui.mjs','analysis-ui.mjs'],['/study-chart.mjs','study-chart.mjs'],['/study-render.mjs','study-render.mjs'],['/terminal-ui.mjs','terminal-ui.mjs']]);
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json'};
 const oid=id=>userKey(id),uid=id=>String(id),reEscape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const localIP=ip=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip);
@@ -21,7 +26,7 @@ async function body(req,max=32768){
  const parts=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'请求内容过大');parts.push(chunk);}
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw fail(400,'请求格式无效');}
 }
-export async function startWeb(config,{database,marketClient,intelligence}={}){
+export async function startWeb(config,{database,marketClient,intelligence,terminalDiagnostics}={}){
  const host=config.host||'127.0.0.1',port=config.port??8787;
  if(typeof config.authSecret!=='string'||config.authSecret.length<32)throw Error('Configure a private auth secret before starting the web service');
  if(!database&&!config.mongoUri)throw Error('Configure the independent web database');
@@ -35,14 +40,14 @@ export async function startWeb(config,{database,marketClient,intelligence}={}){
  ]);
  const market=marketClient||createMarketClient(resolve(config.worker),join(state,'market-cache'));
  const feeds=intelligence||createIntelligence(market);
- let auth,origin,ready=false,closing=false;const limits=new Map(),cache=new Map(),inflight=new Map();
+ let auth,origin,workspaces,analysis,alerts,terminals,ready=false,closing=false;const limits=new Map(),cache=new Map(),inflight=new Map();
  const take=(key,max,windowMs=60000)=>{const now=Date.now();let slot=limits.get(key);if(!slot||now>=slot.until){slot={until:now+windowMs,count:0};limits.set(key,slot);}if(++slot.count>max)throw fail(429,'请求过于频繁，请稍后再试');if(limits.size>10000)for(const[k,v]of limits)if(v.until<now)limits.delete(k);};
  const sharedMarket=async query=>{const key=JSON.stringify(query),old=cache.get(key),ttl=['catalog','search'].includes(query.method)?300000:query.method==='bars'?20000:60000;if(old&&Date.now()<old.until)return old.value;if(inflight.has(key))return inflight.get(key);const job=market.call(query).then(value=>{if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,{value,until:Date.now()+ttl});return value;}).finally(()=>inflight.delete(key));inflight.set(key,job);return job;};
  const server=createServer(async(req,res)=>{
   const json=(status,value)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(value));};
   try{
    res.setHeader('referrer-policy','no-referrer');res.setHeader('x-content-type-options','nosniff');res.setHeader('x-frame-options','DENY');
-   res.setHeader('content-security-policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+   res.setHeader('content-security-policy',`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self' ${workspaces?.origins.join(' ')||''}; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
    if(!ready)return json(503,{error:'服务正在启动'});
    if(req.headers.host!==new URL(origin).host)throw fail(403,'访问地址无效');
    if(req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')throw fail(403,'不允许跨站访问');
@@ -85,8 +90,17 @@ export async function startWeb(config,{database,marketClient,intelligence}={}){
    if(!session?.user)throw fail(401,'请先登录');
    const user=await db.collection('user').findOne({_id:oid(session.user.id)});
    if(!user||user.banned===true)throw fail(401,'账号不可用，请重新登录');
-   const userId=uid(user._id);take('api:'+userId,180);
-   if(path==='/api/me'&&req.method==='GET')return json(200,{user:summary(user),features:{emailReset:false,desktopFiles:false,customPine:false},sourceCommit:config.sourceCommit||'development'});
+   const userId=uid(user._id);take('api:'+userId+(path==='/api/terminal/frame'?':frames':''),path==='/api/terminal/frame'?1800:180);
+   if(path==='/api/me'&&req.method==='GET')return json(200,{user:summary(user),features:{emailReset:false,virtualFiles:true,customPine:analysis.available,fullTerminal:!!config.terminalImage||user.role==='admin'&&!!config.terminalBinary},sourceCommit:config.sourceCommit||'development'});
+   if(path.startsWith('/api/terminal/')){let handled=false;await terminals.handle({userId,user,path,method:req.method,body:()=>body(req,33554432),file:target=>{handled=true;if(typeof target==='object'){const code="import pathlib,sys\np=pathlib.Path(sys.argv[1]).resolve();assert p.is_relative_to(pathlib.Path('/data').resolve()) and p.is_file();assert p.stat().st_size<=67108864\nb=p.open('rb').read(67108865);assert len(b)<=67108864;sys.stdout.buffer.write(b)";const child=spawn('docker',['exec',target.container,'/usr/bin/python3','-I','-c',code,target.path],{windowsHide:true,stdio:['ignore','pipe','pipe']});child.stderr.on('data',()=>{});res.writeHead(200,{'content-type':'application/octet-stream','content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(target.name),'cache-control':'no-store'});child.stdout.pipe(res);child.on('error',()=>res.destroy());child.on('exit',code=>{if(code!==0)res.destroy();});res.once('close',()=>child.kill());return;}const name=target.split(/[\\/]/).at(-1);res.writeHead(200,{'content-type':'application/octet-stream','content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(name),'cache-control':'no-store'});const stream=createReadStream(target);stream.on('error',()=>res.destroy());res.once('close',()=>stream.destroy());stream.pipe(res);},json:(status,value)=>{handled=true;json(status,value);}});if(handled)return;}
+   if(path.startsWith('/api/scripts')||path==='/api/studies'||path==='/api/analysis'||path.startsWith('/api/scans')){let handled=false;await analysis.handle({userId,path,method:req.method,body:()=>body(req,524288),json:(status,value)=>{handled=true;json(status,value);}});if(handled)return;}
+   if(path.startsWith('/api/alerts')||path.startsWith('/api/alert-events')){let handled=false;await alerts.handle({userId,path,method:req.method,body:()=>body(req,32768),json:(status,value)=>{handled=true;json(status,value);}});if(handled)return;}
+   if(path==='/api/workspaces'&&req.method==='GET')return json(200,{modules:workspaces.list()});
+   const launch=path.match(/^\/api\/workspaces\/(world|intel|research|markets)\/launch$/);
+   if(launch&&req.method==='POST'){
+    take('launch:'+userId,15);const ownSession=await db.collection('session').findOne({_id:oid(session.session.id),expiresAt:{$gt:new Date()}});
+    if(!ownSession)throw fail(401,'登录已失效');return json(200,await workspaces.claim(launch[1],ownSession,userId));
+   }
    if(path==='/api/preferences'){
     if(req.method==='GET'){const row=await db.collection('web_preferences').findOne({_id:userId});return json(200,{version:row?.version||0,preferences:row?.data||defaults()});}
     if(req.method==='PUT'){
@@ -133,10 +147,10 @@ export async function startWeb(config,{database,marketClient,intelligence}={}){
  try{await new Promise((ok,no)=>{server.once('error',no);server.listen(port,host,ok);});}catch(error){feeds.close();await market.close();await mongo?.close();throw error;}
  origin=config.publicUrl||`http://127.0.0.1:${server.address().port}`;const parsed=new URL(origin);if(parsed.origin!==origin||!['http:','https:'].includes(parsed.protocol)){server.close();await mongo?.close();throw Error('PUBLIC_URL must be an exact origin without a trailing slash');}
  if(!localIP(parsed.hostname)&&parsed.protocol!=='https:'){server.close();await mongo?.close();throw Error('Public web deployments require HTTPS');}
- try{auth=createAuth({db,origin,secret:config.authSecret,localOwner:config.localFirstOwner===true&&host==='127.0.0.1'&&localIP(parsed.hostname)});}catch(error){server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();throw error;}ready=true;
- return {url:origin,server,db,auth,async close(){if(closing)return;closing=true;ready=false;server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();}};
+ try{auth=createAuth({db,origin,secret:config.authSecret,localOwner:config.localFirstOwner===true&&host==='127.0.0.1'&&localIP(parsed.hostname)});}catch(error){server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();throw error;}try{workspaces=await createWorkspaces({db,state,mainOrigin:origin,descriptors:config.workspaces||{},marketBinary:config.worker,mongoBinary:config.mongoBinary,publicDeployment:!localIP(parsed.hostname)});}catch(error){server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();throw error;}analysis=await createAnalysis({db,market,binary:config.analysisBinary});terminals=createTerminals({db,state,binary:config.terminalBinary,containerImage:config.terminalImage,publicDeployment:!localIP(parsed.hostname),secret:config.authSecret,pythonBinary:config.pythonBinary,diagnostic:terminalDiagnostics});alerts=await createAlerts({db,market,analysis,secret:config.authSecret,native:terminals});ready=true;
+ return {url:origin,server,db,auth,async close(){if(closing)return;closing=true;ready=false;await terminals?.close();await alerts?.close();await analysis?.close();await workspaces?.close();server.closeAllConnections();await new Promise(ok=>server.close(ok));feeds.close();await market.close();await mongo?.close();}};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
- const config={host:process.env.WANTO_HOST||'127.0.0.1',port:Number(process.env.PORT||8787),publicUrl:process.env.PUBLIC_URL,mongoUri:process.env.MONGODB_URI||`mongodb://${encodeURIComponent(process.env.WANTO_MONGO_USER||'wantoweb')}:${encodeURIComponent(process.env.WANTO_MONGO_PASSWORD||'')}@${process.env.WANTO_MONGO_HOST||'mongo'}:27017/wantotrading_web?authSource=wantotrading_web`,database:'wantotrading_web',worker:process.env.WANTO_MARKET_BINARY,dataDir:process.env.WANTO_WEB_DATA||'web-data',authSecret:process.env.WANTO_AUTH_SECRET,sourceCommit:process.env.SOURCE_COMMIT,trustedProxyPeers:(process.env.TRUSTED_PROXY_PEERS||'').split(',').map(v=>v.trim()).filter(Boolean)};
- try{const app=await startWeb(config);process.stdout.write('wantotrading Web: '+app.url+'\n');for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>app.close().then(()=>process.exit(0)));}catch{process.stderr.write('Web startup failed; check database, public URL, auth secret and worker settings.\n');process.exitCode=1;}
+ const config={host:process.env.WANTO_HOST||'127.0.0.1',port:Number(process.env.PORT||8787),publicUrl:process.env.PUBLIC_URL,mongoUri:process.env.MONGODB_URI||`mongodb://${encodeURIComponent(process.env.WANTO_MONGO_USER||'wantoweb')}:${encodeURIComponent(process.env.WANTO_MONGO_PASSWORD||'')}@${process.env.WANTO_MONGO_HOST||'mongo'}:27017/wantotrading_web?authSource=wantotrading_web`,database:'wantotrading_web',worker:process.env.WANTO_MARKET_BINARY,analysisBinary:process.env.WANTO_ANALYSIS_BINARY,terminalBinary:process.env.WANTO_TERMINAL_BINARY,terminalImage:process.env.WANTO_TERMINAL_IMAGE,pythonBinary:process.env.WANTO_SCRIPT_PYTHON,dataDir:process.env.WANTO_WEB_DATA||'web-data',authSecret:process.env.WANTO_AUTH_SECRET,sourceCommit:process.env.SOURCE_COMMIT,trustedProxyPeers:(process.env.TRUSTED_PROXY_PEERS||'').split(',').map(v=>v.trim()).filter(Boolean)};
+ try{if(process.env.WANTO_WORKSPACES_FILE)config.workspaces=JSON.parse(readFileSync(process.env.WANTO_WORKSPACES_FILE,'utf8'));const app=await startWeb(config);process.stdout.write('wantotrading Web: '+app.url+'\n');for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>app.close().then(()=>process.exit(0)));}catch{process.stderr.write('Web startup failed; check database, public URL, auth secret and worker settings.\n');process.exitCode=1;}
 }

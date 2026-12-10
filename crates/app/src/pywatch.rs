@@ -28,7 +28,7 @@ impl PyWatch {
     /// The watch for a launch, unless the notice has shown on this computer
     /// or nobody would see it (headless, stills, tests).
     pub fn at_launch(dir: PathBuf, ctx: &egui::Context) -> Option<PyWatch> {
-        if crate::app::headless() || std::env::var("OPENTERN_STILL").is_ok() {
+        if crate::app::headless() && !crate::browser_worker::enabled() || std::env::var("OPENTERN_STILL").is_ok() {
             return None;
         }
         let flag = opentern_core::config_dir()?.join(FLAG);

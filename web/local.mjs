@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url';
 import {MongoClient} from 'mongodb';
 import {startWeb} from './server.mjs';
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
-export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCommit},{webOptions={}}={}){
+export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCommit,analysisBinary,terminalBinary,pythonBinary},{webOptions={}}={}){
  const state=resolve(dataDir);if(!existsSync(mongoBinary)||!existsSync(worker))throw Error('Provide existing MongoDB and market worker executables');
  const marker=join(state,'.wantotrading-web-state');
  if(existsSync(state)&&!existsSync(marker)&&readdirSync(state).length)throw Error('Use an empty, independent web data directory; existing files were preserved');
@@ -34,7 +34,7 @@ export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCom
    }catch{await root?.close();root=null;await pause(250);}
   }
   if(!ready)throw Error('Independent web database startup timed out');
-  const config={host:'127.0.0.1',port,mongoUri:appUri,database:'wantotrading_web',worker:resolve(worker),dataDir:state,authSecret:secrets.authSecret,localFirstOwner:true,sourceCommit};
+  const config={host:'127.0.0.1',port,mongoUri:appUri,database:'wantotrading_web',worker:resolve(worker),dataDir:state,authSecret:secrets.authSecret,localFirstOwner:true,sourceCommit,mongoBinary,analysisBinary,terminalBinary,pythonBinary,workspaces:existsSync(join(state,'workspaces.json'))?JSON.parse(readFileSync(join(state,'workspaces.json'),'utf8')):{}};
   writeFileSync(join(state,'runtime-private.json'),JSON.stringify(config),{mode:0o600});
   web=await startWeb(config,webOptions);let stopping=false;
   return {...web,async close(){if(stopping)return;stopping=true;await web.close();try{await root.db('admin').command({shutdown:1,force:false});}catch{}await root.close();if(child.exitCode===null)await Promise.race([new Promise(ok=>child.once('exit',ok)),pause(10000)]);if(child.exitCode===null)child.kill();}};
@@ -42,7 +42,7 @@ export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCom
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  const args=process.argv.slice(2),get=key=>{const i=args.indexOf(key);return i<0?undefined:args[i+1];};
- const options={dataDir:get('--data-dir'),mongoBinary:get('--mongo'),worker:get('--worker'),port:Number(get('--port')||8787),sourceCommit:get('--source-commit')};
+ const options={dataDir:get('--data-dir'),mongoBinary:get('--mongo'),worker:get('--worker'),port:Number(get('--port')||8787),sourceCommit:get('--source-commit'),analysisBinary:get('--analysis'),terminalBinary:get('--terminal'),pythonBinary:get('--python')};
  if(!options.dataDir||!options.mongoBinary||!options.worker){process.stderr.write('Use --data-dir <independent-directory> --mongo <executable> --worker <executable> [--port 8787]\n');process.exit(2);}
  try{
   const web=await startLocal(options),runId=randomBytes(16).toString('hex'),control=join(resolve(options.dataDir),'run-control.json'),stopFile=join(resolve(options.dataDir),'stop-request.json');let stopping=false;

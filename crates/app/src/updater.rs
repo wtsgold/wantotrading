@@ -190,6 +190,9 @@ impl Updater {
 
     /// Called from `App::on_exit`, after everything is saved.
     pub fn on_exit(&self) {
+        if crate::browser_worker::enabled() {
+            return;
+        }
         if !self.restart_on_exit {
             return;
         }

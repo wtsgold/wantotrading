@@ -1067,7 +1067,8 @@ impl App {
     // --------------------------------------------------------- snapshot
 
     pub(crate) fn tool_snapshot(&mut self, (chat, request, id): (u64, &str, &Value)) -> Option<Value> {
-        if crate::app::headless() && std::env::var_os("OPENTERN_CLAUDE").is_none() {
+        if crate::app::headless() && !crate::browser_worker::enabled() && std::env::var_os("OPENTERN_CLAUDE").is_none()
+        {
             return Some(error("There's no window to take a picture of."));
         }
         self.claude.picture = None;

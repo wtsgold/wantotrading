@@ -96,7 +96,7 @@ type Worker = (
 
 pub fn deliverer() -> Worker {
     let (receipt_tx, receipt_rx) = unbounded();
-    if std::env::var_os("OPENTERN_HEADLESS").is_some() {
+    if std::env::var_os("OPENTERN_HEADLESS").is_some() && !crate::browser_worker::enabled() {
         return (None, receipt_rx, None);
     }
     let (tx, rx) = unbounded::<Delivery>();
@@ -205,6 +205,11 @@ fn deliver(d: &Delivery) -> Vec<DeliveryResult> {
         }
         let outcome = match r.channel.as_str() {
             "Desktop notification" => {
+                if crate::browser_worker::enabled() {
+                    crate::browser_worker::notify(&d.title, &d.body, d.sound);
+                    r.finish(Ok(()));
+                    continue;
+                }
                 let mut n = notify_rust::Notification::new();
                 n.summary(&d.title).body(&d.body).appname("wantotrading");
                 if d.sound {

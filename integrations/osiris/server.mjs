@@ -2,7 +2,7 @@
 // A separate loopback-only application, with no native command/data bridge.
 import {createServer} from 'node:http';import {randomBytes,timingSafeEqual} from 'node:crypto';import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const same=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-export async function startHost({root,port=0,parentInput=process.stdin,handlerFactory}){
+export async function startHost({root,port=0,bindHost='127.0.0.1',parentInput=process.stdin,handlerFactory}){
  process.env.NEXT_TELEMETRY_DISABLED='1';process.env.SHARED_SEARCH_URL='off';
  for(const key of ['SCANNER_URL','SCANNER_KEY','GITHUB_WEBHOOK_SECRET','GITHUB_WEBHOOK_FORWARD_URL','BASEMAP_URL','BASEMAP_TILESET'])delete process.env[key];
  const token=randomBytes(32).toString('hex');let app;
@@ -22,7 +22,7 @@ export async function startHost({root,port=0,parentInput=process.stdin,handlerFa
   if(url.pathname==='/opentern-license'){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end(readFileSync(join(root,'LICENSE')));}
   await handle(req,res);
  }catch{if(!res.headersSent)res.writeHead(502);res.end('Local application request failed');}});
- await new Promise((ok,no)=>{host.once('error',no);host.listen(port,'127.0.0.1',ok);});origin='http://127.0.0.1:'+host.address().port;
+ await new Promise((ok,no)=>{host.once('error',no);host.listen(port,bindHost,ok);});origin='http://127.0.0.1:'+host.address().port;
  const close=async()=>{host.closeAllConnections();await new Promise(ok=>host.close(ok));await app?.close();};
  if(parentInput){parentInput.resume();parentInput.once('end',()=>close().finally(()=>process.exit(0)));}
  return {url:origin,token,close};

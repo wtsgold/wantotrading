@@ -1,5 +1,14 @@
 # Notes: export and import, security, fuzzing
 
+The browser edition's complete workspace runs the same import preview/backup and
+held-Python rules through an account-specific backend. Browser picks become bounded
+uploads; export/snapshot commands become authenticated downloads constrained to that
+account's workspace. Public runtimes require unprivileged per-user containers with
+resource limits. Control configuration is outside writable user mounts. Host-side
+uploads to a live container use its archive API, avoiding host symlink traversal.
+See `docs/web-coverage.md` and `web/README.md`; local raw Python/CLI execution is
+administrator-only and does not import a desktop workspace.
+
 Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current: update it in the same commit as the code.
 
 ## Export and import (Nov 2026, 0.2.6)

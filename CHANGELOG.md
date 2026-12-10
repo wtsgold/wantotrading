@@ -13,6 +13,15 @@
 
 ## Unreleased
 
+- Extend the unified account to all four complete integrated workspaces with
+  one-time SSO claims, immediate session revocation, isolated per-user state and
+  account-scoped persistent module preferences.
+- Bring the original trading UI to browsers through an authenticated per-user
+  egui backend, with browser file selection, downloads, screenshots and IME input.
+  Require isolated containers for public Python/CLI execution.
+- Add native Pine folders, 102 built-ins, strategy reports, closed-bar same-signal
+  multi-timeframe scans, persistent server alerts and unread message history.
+
 - Add an independent browser edition with unified Better Auth accounts,
   private per-user settings/watchlists and role-protected user management.
 - Add browser candles, independent chart layouts, public research/news/heatmap

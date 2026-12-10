@@ -374,11 +374,14 @@ impl Alerts {
         f
     }
 
+    pub(crate) fn is_read(&self, id: i64) -> bool {
+        !self.unread.contains(&id)
+    }
     pub fn unread_count(&self) -> usize {
         self.unread.len()
     }
 
-    fn mark_read(&mut self, store: &mut opentern_core::Store, ids: &[i64]) {
+    pub(crate) fn mark_read(&mut self, store: &mut opentern_core::Store, ids: &[i64]) {
         if ids.is_empty() {
             return;
         }

@@ -1624,7 +1624,7 @@ impl App {
     /// After a panic in a frame: note it, and put the arrangement back to a
     /// known-good state. Gives up resetting after a few in a row so a bug
     /// that fires every frame doesn't spin.
-    fn recover(&mut self) {
+    pub(crate) fn recover(&mut self) {
         self.panics += 1;
         crate::diag::note("RECOVERED", &format!("A frame panicked ({} so far).", self.panics));
         self.modal = None;
@@ -1752,6 +1752,12 @@ fn may_open(url: &str) -> bool {
 
 /// Opens a web page in the default browser.
 pub fn open_url(url: &str) {
+    if crate::browser_worker::enabled() {
+        if may_open(url) {
+            crate::browser_worker::open(url);
+        }
+        return;
+    }
     if !may_open(url) {
         crate::diag::crumb("a link that isn't a web page: not opened");
         return;

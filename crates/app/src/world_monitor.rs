@@ -345,6 +345,18 @@ impl App {
         self.dashboard_page(ui, t, Dashboard::WorldMonitor);
     }
     pub(crate) fn dashboard_page(&mut self, ui: &mut egui::Ui, t: &Theme, kind: Dashboard) {
+        if crate::browser_worker::enabled() {
+            let key = match kind {
+                Dashboard::WorldMonitor => "world",
+                Dashboard::Osiris => "intel",
+                Dashboard::TickStock => "research",
+                Dashboard::OpenStock => "markets",
+            };
+            crate::browser_worker::open(&format!("https://wantotrading.invalid/workspace/{key}"));
+            self.layout.widget = Some(Widget::Watchlist);
+            return;
+        }
+
         if !self.dashboard(kind).loaded {
             let folder = self.store.value(kind.key()).map(PathBuf::from);
             let m = self.dashboard_mut(kind);

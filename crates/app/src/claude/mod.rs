@@ -947,7 +947,7 @@ impl App {
             return false;
         };
         if !self.claude.clients.contains_key(&id) {
-            if crate::app::headless() && std::env::var_os(agent.env()).is_none() {
+            if crate::app::headless() && !crate::browser_worker::enabled() && std::env::var_os(agent.env()).is_none() {
                 return false;
             }
             let scripts = self.scripts_dir();
@@ -1465,7 +1465,11 @@ impl App {
     /// Whether `agent`'s CLI is signed in; otherwise shows the sign-in gate
     /// (or a spinner while the CLI is asked) and returns false.
     fn claude_signed_in(&mut self, ui: &mut Ui, t: &Theme, agent: Agent) -> bool {
-        if crate::app::headless() && std::env::var_os(agent.env()).is_none() && !self.claude.auth.contains_key(&agent) {
+        if crate::app::headless()
+            && !crate::browser_worker::enabled()
+            && std::env::var_os(agent.env()).is_none()
+            && !self.claude.auth.contains_key(&agent)
+        {
             return true;
         }
         let Some(exe) = self.claude.cli_for(agent) else {

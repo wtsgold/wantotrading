@@ -289,7 +289,7 @@ impl Transfer {
 
     /// Asks where to save, then exports.
     fn start_export(&mut self, app: &mut App) {
-        if crate::app::headless() {
+        if crate::app::headless() && !crate::browser_worker::enabled() {
             return;
         }
         self.saved = None;
@@ -301,6 +301,12 @@ impl Transfer {
             transfer::EXTENSION
         );
         let (tx, rx) = bounded(1);
+        if crate::browser_worker::enabled() {
+            let folder = self.dir.join("exports");
+            let _ = std::fs::create_dir_all(&folder);
+            self.export_to(app, folder.join(&name));
+            return;
+        }
         // Made here (some platforms need the UI thread), awaited on another.
         let fut = rfd::AsyncFileDialog::new()
             .set_title(tr("Export"))
@@ -373,11 +379,19 @@ impl Transfer {
     }
 
     fn start_open(&mut self, app: &App) {
-        if crate::app::headless() {
+        if crate::app::headless() && !crate::browser_worker::enabled() {
             return;
         }
         self.error = None;
         let (tx, rx) = bounded(1);
+        if crate::browser_worker::enabled() {
+            let picked = crate::browser_worker::pick("file");
+            std::thread::spawn(move || {
+                let _ = tx.send(picked.recv().ok().and_then(|p| p.into_iter().next()));
+            });
+            self.flow = Flow::PickingOpen(rx);
+            return;
+        }
         let fut = rfd::AsyncFileDialog::new()
             .set_title(tr("Import"))
             .add_filter(tr("wantotrading export"), &[transfer::EXTENSION])
@@ -495,6 +509,9 @@ impl Transfer {
             },
             Flow::Saving(rx) => match rx.try_recv() {
                 Ok(Ok(path)) => {
+                    if crate::browser_worker::enabled() {
+                        crate::browser_worker::download(&path);
+                    }
                     self.saved = Some(path);
                     next = Some(Flow::Idle);
                 }

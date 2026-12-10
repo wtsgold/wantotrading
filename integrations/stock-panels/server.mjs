@@ -26,7 +26,7 @@ export async function startHost(config,{parentInput=process.stdin,handlerFactory
    const cookies=[`${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/`];
    if(application==='openstock')cookies.push(`NEXT_LOCALE=${url.searchParams.get('lang')?.startsWith('zh')?'zh':'en'}; SameSite=Strict; Path=/`);
    if(application==='openstock'&&localAccount){
-    const body={email:'desktop@wantotrading.local',password:localAccount.password,name:'wantotrading 本地用户'};
+    const body={email:config.identity?.email||'desktop@wantotrading.local',password:localAccount.password,name:config.identity?.name||'wantotrading 本地用户'};
     const send=method=>fetch(origin+'/api/auth/'+method,{method:'POST',headers:{'content-type':'application/json',origin,cookie:`${cookieName}=${token}`},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
     let login=await send('sign-in/email');if(!login.ok)login=await send('sign-up/email');
     if(login.ok)cookies.push(...login.headers.getSetCookie());
@@ -56,12 +56,12 @@ export async function startHost(config,{parentInput=process.stdin,handlerFactory
   await handle(req,res);
  }catch{if(!res.headersSent)res.writeHead(502,{'content-type':'text/plain; charset=utf-8'});res.end('本地数据服务暂时不可用，请稍后重试。');}});
  // Bind before initializing Next so auth callbacks use this exact local origin.
- await new Promise((ok,no)=>{host.once('error',no);host.listen(config.port||0,'127.0.0.1',ok);});const origin='http://127.0.0.1:'+host.address().port;
+ await new Promise((ok,no)=>{host.once('error',no);host.listen(config.port||0,config.bindHost||'127.0.0.1',ok);});const origin='http://127.0.0.1:'+host.address().port;
  try{
  if(handlerFactory){handle=await handlerFactory();}
  else if(application==='tick-stock-panel'){
   const backendPort=await freePort();
-  child=spawn(config.python,[join(dirname(config.server),'tick-runner.py'),root,join(state,'data'),String(backendPort)],{windowsHide:true,stdio:['pipe','ignore','pipe'],env:{...process.env,DATA_DIR:join(state,'data'),POLARS_MAX_THREADS:'2',NUMBA_NUM_THREADS:'2',UVICORN_PORT:String(backendPort),WANTO_MARKET_ORIGIN:origin,WANTO_MARKET_TOKEN:token}});
+  child=spawn(config.python,[join(dirname(config.server),'tick-runner.py'),root,join(state,'data'),String(backendPort)],{windowsHide:true,stdio:['pipe','ignore','pipe'],env:{...process.env,DATA_DIR:join(state,'data'),STATIC_DIR:config.staticDir||process.env.STATIC_DIR,POLARS_MAX_THREADS:'2',NUMBA_NUM_THREADS:'2',UVICORN_PORT:String(backendPort),WANTO_MARKET_ORIGIN:origin,WANTO_MARKET_TOKEN:token}});
   child.stderr.on('data',()=>{});let failed=false;child.on('error',()=>{failed=true;});
   let ready=false;for(let i=0;i<120;i++){if(failed||child.exitCode!==null)throw Error('Stock research backend could not start');try{const r=await fetch(`http://127.0.0.1:${backendPort}/health`,{signal:AbortSignal.timeout(500)});if(r.ok){ready=true;break;}}catch{}await delay(500);}if(!ready)throw Error('Stock research startup timed out');
   handle=(req,res)=>new Promise(resolve=>{const p=request({hostname:'127.0.0.1',port:backendPort,path:req.url,method:req.method,headers:req.headers},up=>{res.writeHead(up.statusCode,up.headers);up.pipe(res);up.once('end',resolve);});p.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end('研究数据服务暂时不可用');resolve();});req.pipe(p);res.once('close',()=>p.destroy());});
