@@ -152,9 +152,10 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
         if let Some(acks) = q["nativeAcks"].as_array() {
             for ack in acks.iter().take(2000) {
                 if let Some(id) = ack["id"].as_i64()
-                    && pending_events.get(&id).is_some_and(|v| v["version"] == ack["version"]) {
-                        pending_events.remove(&id);
-                    }
+                    && pending_events.get(&id).is_some_and(|v| v["version"] == ack["version"])
+                {
+                    pending_events.remove(&id);
+                }
             }
         }
         let width = q["width"].as_f64().unwrap_or(1400.).clamp(640., 2560.) as f32;
