@@ -6,6 +6,31 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 ### Consistent Windows packages and local updates
 
+For one-file sharing, add `-Installer -InstallerCompiler <ISCC.exe>` to the
+`-Local -Complete -BundleConfiguration` invocation. This prepares a slim public
+payload instead of an intermediate multi-GB ZIP, then compiles
+`wantotrading-complete-windows-x64-setup.exe`. It includes all four applications,
+fixed WebView2, Node, Python, MongoDB, app-local C++ DLLs, licenses and sources.
+The compiler is a verified build tool, not a recipient dependency. The manifest
+and explicit Inno file list reject private state and outside paths. Exact
+installed production dependencies (including nested versions) are retained;
+browser build tools, source maps, tests and the unused mongos/redistributable
+installer are omitted. Research keeps Vite for user-editable pages.
+
+The full installer is per-user, offers English/Simplified Chinese, defaults to a
+desktop shortcut, uses content-hashed EXE/icon names and the established shell
+AppID/upgrade GUID. Restart Manager requests a normal application close; it does
+not force-terminate unsaved work. No AppData workspace is an uninstall target.
+For isolated installation QA, `/QA=1 /DIR=<owned-test-dir> /VERYSILENT
+/SUPPRESSMSGBOXES /NORESTART` uses a separate uninstall identity, creates no
+shortcuts and never launches the real workspace. Test install, repeat install,
+module launches and uninstall with a user-data sentinel before sharing.
+
+The intelligence host reads Next's serialized production config, like the
+heatmap host: it must not require an SWC/npm download on first launch. Global
+UI translation walks only changed subtrees in bounded batches; frame decoding
+uses native `Uint8Array.fromBase64` when available, with a byte-identical fallback.
+
 For sharing the integrated product, use `package-windows.ps1 -Local -Complete
 -BundleConfiguration <private-build-inputs.json>`. The normal updater archive
 stays unchanged; the additional `wantotrading-complete-windows-x64.zip` contains

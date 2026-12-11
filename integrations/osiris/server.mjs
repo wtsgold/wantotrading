@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT
 // A separate loopback-only application, with no native command/data bridge.
 import {localeClient,localeResponse} from "../shared/locale.mjs";
-import {createServer} from 'node:http';import {randomBytes,timingSafeEqual} from 'node:crypto';import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createServer} from 'node:http';import {randomBytes,timingSafeEqual} from 'node:crypto';import {readFileSync,existsSync} from 'node:fs';import {createRequire} from 'node:module';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const same=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export async function startHost({root,port=0,bindHost='127.0.0.1',parentInput=process.stdin,handlerFactory}){
  process.env.NEXT_TELEMETRY_DISABLED='1';process.env.SHARED_SEARCH_URL='off';
  for(const key of ['SCANNER_URL','SCANNER_KEY','GITHUB_WEBHOOK_SECRET','GITHUB_WEBHOOK_FORWARD_URL','BASEMAP_URL','BASEMAP_TILESET'])delete process.env[key];
  const token=randomBytes(32).toString('hex');let app;
- if(!handlerFactory){process.chdir(root);const next=createRequire(join(root,'package.json'))('next');app=next({dev:false,dir:root,hostname:'127.0.0.1',port});await app.prepare();}
+ if(!handlerFactory){process.chdir(root);const buildConfig=join(root,'.next/required-server-files.json');
+  // Use the already-built production config, as the market host does. Loading
+  // next.config.ts again invokes SWC/npm and can download a compiler on launch.
+  if(existsSync(buildConfig)){const conf=JSON.parse(readFileSync(buildConfig,'utf8')).config;if(conf){conf.distDir='.next';conf.outputFileTracingRoot=root;if(conf.turbopack)conf.turbopack.root=root;process.env.__NEXT_PRIVATE_STANDALONE_CONFIG=JSON.stringify(conf);}}
+  const next=createRequire(join(root,'package.json'))('next');app=next({dev:false,dir:root,hostname:'127.0.0.1',port});await app.prepare();}
  const handle=handlerFactory?await handlerFactory():app.getRequestHandler();let origin='';
  const host=createServer(async(req,res)=>{try{
   const deny=(status,text)=>{res.writeHead(status,{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'});res.end(text);};

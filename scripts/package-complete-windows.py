@@ -45,7 +45,7 @@ def allowed(path):
     return not any(p in BLOCKED for p in path.parts) and not (".next" in path.parts and "cache" in path.parts) and path.name not in PRIVATE and not path.name.startswith(".env") and not path.name.endswith((".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".log", ".pyc", ".pdb"))
 
 
-def copy_public(source, target):
+def copy_public(source, target, extra_filter=lambda path: True):
     """Copy allowlisted public trees, dereferencing only links inside that tree."""
     source = source.resolve()
     if source.is_file():
@@ -61,11 +61,11 @@ def copy_public(source, target):
             current = Path(folder)
             if not current.resolve().is_relative_to(source):
                 raise ValueError("Public dependency directory escapes its root")
-            dirs[:] = sorted(d for d in dirs if allowed((current / d).relative_to(source)) and not (current / d).is_symlink())
+            dirs[:] = sorted(d for d in dirs if allowed((current / d).relative_to(source)) and extra_filter((current / d).relative_to(source)) and not (current / d).is_symlink())
             for name in sorted(files):
                 src = current / name
                 rel = src.relative_to(source)
-                if not allowed(rel):
+                if not allowed(rel) or not extra_filter(rel):
                     continue
                 if src.is_symlink() and not src.resolve().is_relative_to(source):
                     raise ValueError("Public dependency points outside its root: " + str(rel))
@@ -78,7 +78,59 @@ def copy_public(source, target):
             task.result()
 
 
-def copy_module(folder, source, dest, frontend_runtime=None):
+def production_files(path):
+    return not any(p in {"test", "tests", "__tests__", "__mocks__", "docs", "coverage"} for p in path.parts) and not path.name.endswith((".map", ".d.ts", ".d.mts", ".d.cts"))
+
+
+def copy_node_runtime(source, dest, seeds, skip=()):
+    """Keep exact installed dependency versions, including nested dependencies.
+
+    Never npm-install during packaging. Peer/optional packages are copied when
+    installed; required dependencies must resolve or packaging fails closed.
+    Package licenses and runtime assets are retained. Browser bundles are already
+    in dist/.next; lint, tests and alternate deployment toolchains are not runtime.
+    """
+    modules = (source / "node_modules").resolve()
+    visited = set()
+
+    def locate(name, parent):
+        current = parent
+        while current.is_relative_to(modules.parent):
+            candidate = current / "node_modules" / name
+            if (candidate / "package.json").is_file():
+                return candidate.resolve()
+            if current == modules.parent:
+                break
+            current = current.parent
+        candidate = modules / name
+        return candidate.resolve() if (candidate / "package.json").is_file() else None
+
+    def visit(name, parent, required):
+        if name in skip or name.startswith("@types/"):
+            return
+        package = locate(name, parent)
+        if package is None:
+            if required:
+                raise ValueError("Missing production dependency: " + name)
+            return
+        if not package.is_relative_to(modules):
+            raise ValueError("Dependency escapes prepared node_modules: " + name)
+        if package in visited:
+            return
+        visited.add(package)
+        metadata = json.loads((package / "package.json").read_text(encoding="utf-8"))
+        copy_public(package, dest / "node_modules" / package.relative_to(modules), production_files)
+        optional = metadata.get("optionalDependencies", {})
+        for dependency in metadata.get("dependencies", {}):
+            visit(dependency, package, dependency not in optional)
+        for dependency in set(optional) | set(metadata.get("peerDependencies", {})):
+            visit(dependency, package, False)
+
+    for seed in seeds:
+        visit(seed, modules.parent, True)
+
+
+def copy_module(folder, source, dest, frontend_runtime=None, slim=False):
     # Deliberate public roots; never a wholesale copy of an application's state.
     roots = {
         "world-monitor": ["dist", "src-tauri/sidecar", "shared", "api", "server", "data", "proto", "public", "node_modules"],
@@ -87,6 +139,16 @@ def copy_module(folder, source, dest, frontend_runtime=None):
         "tick-stock-panel": ["backend/app", "backend/pyproject.toml", "backend/uv.lock", "frontend/dist", "frontend/src", "frontend/public", "assets", "brand", "examples", "packages", "scripts", "docs"],
     }[folder]
     for entry in roots:
+        if slim and entry == "node_modules":
+            metadata = json.loads((source / "package.json").read_text(encoding="utf-8"))
+            # World Monitor serves prebuilt JS handlers and browser assets. The
+            # only external handler packages are Upstash; our AIS host uses ws.
+            seeds = ["ws", "@upstash/redis", "@upstash/ratelimit"] if folder == "world-monitor" else metadata.get("dependencies", {})
+            # Native SWC is only a build dependency: Next uses its serialized
+            # production config. Vinext/Cloudflare is an alternate build target.
+            skip = {"vinext", "@vinext/cloudflare", "@next/swc-win32-x64-msvc"}
+            copy_node_runtime(source, dest, seeds, skip)
+            continue
         path = source / entry
         if path.exists():
             copy_public(path, dest / entry)
@@ -167,10 +229,15 @@ def prepare(base, config, stage, resume=False):
     if node_license.is_file():
         copy_public(node_license, stage / "runtime/node/LICENSE")
     python_base = Path(config["python_base"])
-    copy_public(python_base, stage / "runtime/python")
-    copy_public(Path(config["python_site"]), stage / "runtime/python/Lib/site-packages")
+    slim = config.get("slim", False)
+    python_filter = (lambda p: production_files(p) and p.parts[0] not in {"include", "libs", "Scripts"}) if slim else lambda p: True
+    copy_public(python_base, stage / "runtime/python", python_filter)
+    copy_public(Path(config["python_site"]), stage / "runtime/python/Lib/site-packages", production_files if slim else lambda p: True)
     (stage / "runtime/python/pyvenv.cfg").unlink(missing_ok=True)
-    copy_public(Path(config["mongo_dir"]), stage / "runtime/mongo")
+    if slim:
+        copy_public(Path(config["mongo_dir"]) / "mongod.exe", stage / index["mongo"])
+    else:
+        copy_public(Path(config["mongo_dir"]), stage / "runtime/mongo")
     if config.get("webview"):
         copy_public(Path(config["webview"]), stage / "runtime/webview2")
         assert (stage / "runtime/webview2/msedgewebview2.exe").is_file()
@@ -189,7 +256,7 @@ def prepare(base, config, stage, resume=False):
         print("Preparing public module: " + folder, flush=True)
         spec = config["modules"][folder]
         root = stage / "modules" / folder
-        copy_module(folder, Path(spec["root"]), root, spec.get("frontend_runtime"))
+        copy_module(folder, Path(spec["root"]), root, spec.get("frontend_runtime"), slim)
         assert (root / marker).is_file(), "Prepared module build missing: " + folder
         archive = stage / "sources" / (folder + ".zip")
         source_archive(Path(spec["archive"]), archive)
@@ -254,11 +321,18 @@ if __name__ == "__main__":
     parser.add_argument("--config", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--stage", type=Path)
+    parser.add_argument("--prepare-only", action="store_true", help="Prepare the slim public payload for the offline EXE installer")
     args = parser.parse_args()
     if args.verify:
         result = verify(args.verify)
         print(json.dumps({"verified": True, "files": len(result["sha256"])}))
     else:
-        if not all([args.base, args.config, args.output, args.stage]):
+        if not all([args.base, args.config, args.stage]) or not (args.output or args.prepare_only):
             parser.error("pack requires --base, --config, --output and an empty --stage")
-        print(json.dumps(pack(args.base, json.loads(args.config.read_text(encoding="utf-8-sig")), args.output, args.stage)))
+        config = json.loads(args.config.read_text(encoding="utf-8-sig"))
+        if args.prepare_only:
+            config["slim"] = True
+            prepare(args.base, config, args.stage)
+            print(json.dumps({"prepared": str(args.stage)}))
+        else:
+            print(json.dumps(pack(args.base, config, args.output, args.stage)))

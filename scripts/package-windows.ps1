@@ -9,10 +9,13 @@ param(
     [string]$OutputDirectory = '',
     [string]$BinaryPath = '',
     [switch]$Complete,
-    [string]$BundleConfiguration = ''
+    [string]$BundleConfiguration = '',
+    [switch]$Installer,
+    [string]$InstallerCompiler = ''
 )
 $ErrorActionPreference = 'Stop'
 if ($Complete -and !$Local) { throw 'Complete runtime bundling currently supports the local Windows x64 build. Use -Local -Complete.' }
+if ($Installer -and (!$Complete -or !$Local)) { throw 'The full offline installer requires -Local -Complete -Installer.' }
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $root
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'dist' }
@@ -66,8 +69,17 @@ if ($Local) {
     if ($Complete) {
         if (!$BundleConfiguration -or !(Test-Path -LiteralPath $BundleConfiguration)) { throw 'Complete packaging requires a machine-local BundleConfiguration JSON with prepared public modules and runtime paths.' }
         $stage = Join-Path $OutputDirectory ('complete-stage-' + [Guid]::NewGuid().ToString('N'))
-        & $PythonExecutable (Join-Path $PSScriptRoot 'package-complete-windows.py') --base (Join-Path $OutputDirectory 'wantotrading-windows-x64.zip') --config $BundleConfiguration --stage $stage --output (Join-Path $OutputDirectory 'wantotrading-complete-windows-x64.zip')
+        $completeArgs = @((Join-Path $PSScriptRoot 'package-complete-windows.py'), '--base', (Join-Path $OutputDirectory 'wantotrading-windows-x64.zip'), '--config', $BundleConfiguration, '--stage', $stage)
+        if ($Installer) { $completeArgs += '--prepare-only' }
+        else { $completeArgs += @('--output', (Join-Path $OutputDirectory 'wantotrading-complete-windows-x64.zip')) }
+        & $PythonExecutable @completeArgs
         if ($LASTEXITCODE -ne 0) { throw 'Complete distribution verification failed' }
+        if ($Installer) {
+            if (!$InstallerCompiler) { $InstallerCompiler = (Get-Command iscc -ErrorAction SilentlyContinue).Source }
+            if (!$InstallerCompiler -or !(Test-Path -LiteralPath $InstallerCompiler)) { throw 'Provide -InstallerCompiler pointing to a verified Inno Setup compiler.' }
+            & $PythonExecutable (Join-Path $PSScriptRoot 'package-windows-installer.py') --stage $stage --compiler $InstallerCompiler --output $OutputDirectory
+            if ($LASTEXITCODE -ne 0) { throw 'Complete installer verification failed' }
+        }
     }
     exit 0
 }

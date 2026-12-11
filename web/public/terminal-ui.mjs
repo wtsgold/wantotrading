@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export const bytes=s=>{if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s);const raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
 export class TerminalView{
  constructor({canvas,status,api,onWorkspace,onLink,onPicker,onDownload,openBody={},onFrame=()=>{},onError=()=>{}}){
   Object.assign(this,{canvas,status,api,onWorkspace,onLink,onPicker,onDownload,openBody,onFrame,onError});this.events=[];this.listeners=[];this.textures=new Map();this.closed=false;

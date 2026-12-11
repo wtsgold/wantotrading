@@ -12,6 +12,28 @@ spec.loader.exec_module(module)
 
 
 class CompletePackageTests(unittest.TestCase):
+    def test_production_closure_keeps_nested_versions_and_licenses(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, target = root / "source", root / "target"
+            packages = {"a": {"dependencies": {"b": "1"}, "optionalDependencies": {"missing": "1"}}, "b": {}, "a/node_modules/b": {}, "development-only": {}}
+            for name, metadata in packages.items():
+                package = source / "node_modules" / name
+                package.mkdir(parents=True)
+                (package / "package.json").write_text(json.dumps(metadata))
+                for file in ["index.js", "LICENSE", "index.js.map"]:
+                    (package / file).write_text(name)
+            module.copy_node_runtime(source, target, ["a"])
+            self.assertEqual((target / "node_modules/a/node_modules/b/index.js").read_text(), "a/node_modules/b")
+            self.assertTrue((target / "node_modules/a/LICENSE").is_file())
+            self.assertFalse((target / "node_modules/development-only").exists())
+            self.assertFalse((target / "node_modules/a/index.js.map").exists())
+            (source / "node_modules/a/node_modules/b/package.json").unlink()
+            (source / "node_modules/b/package.json").unlink()
+            with self.assertRaisesRegex(ValueError, "Missing production dependency"):
+                module.copy_node_runtime(source, root / "missing", ["a"])
+
     @unittest.skipUnless(os.environ.get("WANTO_PACKAGE_TEST_BASE"), "requires a verified native base archive")
     def test_identical_complete_inputs_produce_identical_verified_archives(self):
         with tempfile.TemporaryDirectory() as temp:

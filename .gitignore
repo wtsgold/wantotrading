@@ -32,3 +32,4 @@ fed-funds-plan.md
 **/.account-current
 **/.sync-base.json
 **/.sync-conflict.json
+.fast/
