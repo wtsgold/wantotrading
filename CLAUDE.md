@@ -12,6 +12,9 @@ it with a second basic/chart shell or restore the old lite preference;
 optional workspaces require an explicit first Load action. The separate small
 Windows `wanto-online` client hosts the same site without local module runtimes.
 See `docs/online-edition.md` for the build, device behavior and deployment limits.
+The native chart core installer (`scripts/package-local-windows.ps1`) opens the
+same desktop homepage without a server URL or login and stays under 50 MB;
+optional applications/runtimes are separate from that core package.
 Stock setup and exact provider coverage are in
 `integrations/stock-panels/README.md`. Their backends remain independent;
 the online edition provides shared sign-in and isolated per-user gateways.

@@ -6,7 +6,16 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 ### Consistent Windows packages and local updates
 
-**Current sharing target: online edition.** Use
+For the native homepage without a server URL, use
+`scripts/package-local-windows.ps1 -InstallerCompiler <ISCC.exe>` with the same
+portable toolchain options. It wraps the checked native ZIP build and produces
+`wantotrading-local-windows-x64-setup.exe`, capped at 50 MB. It contains no
+optional module runtimes, cloud backend or private machine configuration. The
+original native AppID/upgrade GUID remain compatible; `/QA=1` uses its own local
+installer test identity and never modifies real shortcuts. First launch is the
+normal local PC chart UI, with no server setup page.
+
+**Server-connected edition.** Use
 `scripts/package-online-windows.ps1` for the small, online-only PC client,
 which shares the current PC chart interface and explicitly loaded optional
 workspaces with phones/web browsers. It is separate from the legacy local

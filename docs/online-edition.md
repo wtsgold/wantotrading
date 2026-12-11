@@ -1,5 +1,16 @@
 # Online edition and deferred workspaces
 
+For a homepage that works without configuring a server, use the native local
+chart installer from `scripts/package-local-windows.ps1`. It packages the same
+desktop engine and icon checks through `package-windows.ps1 -Local`, followed by
+an x64 Inno installer capped at 50,000,000 bytes. Charts, drawings, native Pine and
+built-in indicators run locally; live data still needs provider connectivity.
+No website URL, web database or account is needed to open the homepage. Cloud
+sync and hosted alerts still need a deployment. The four optional applications
+and their large runtimes are excluded from this core package; they require
+separately installed module payloads. This installer preserves the native
+upgrade identity and user data; it is separate from the small online client.
+
 The default homepage uses the existing PC egui interface and rendering path on
 web, the online Windows client and phone browsers: the same top toolbar, left
 drawing tools, right icon rail, indicators and chart controls. Charts and drawing
