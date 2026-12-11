@@ -13,6 +13,7 @@ spec.loader.exec_module(native)
 
 def build(base, compiler, output):
     manifest, files = native.verify(base)
+    files["manifest.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     if manifest["source_dirty"]:
         raise ValueError("Commit the reviewed source before creating a shareable installer")
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode("utf-8").strip()
