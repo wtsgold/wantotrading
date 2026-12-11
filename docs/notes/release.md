@@ -8,7 +8,7 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 **Current sharing target: online edition.** Use
 `scripts/package-online-windows.ps1` for the small, online-only PC client,
-which shares the responsive default chart and explicitly loaded optional
+which shares the current PC chart interface and explicitly loaded optional
 workspaces with phones/web browsers. It is separate from the legacy local
 desktop installer below. See `docs/online-edition.md`; a public server/domain
 has not been deployed. The old large offline candidate was superseded before

@@ -36,9 +36,8 @@ memory even if pure function execution is accelerated; share only public market
 fetch/cache services and preserve account/process isolation. Do not infer safe
 concurrency or choose server specifications from these microbenchmarks.
 
-The new basic homepage renders charts in the browser and makes bounded public
-market requests through the shared cache. Its UI test confirms zero native
-terminal opens and zero module launches before an explicit load action. It also
-avoids downloading a complete symbol catalog on initial render. This reduces
-per-visitor work before advanced tools are requested; it is not a measured
-production concurrency claim.
+The experimental separate basic homepage was reverted because it did not match
+the user's current PC interface. The default now uses the original egui browser
+transport, including its server-side native worker; do not claim zero native
+processes for the homepage. Optional modules still start only after explicit Load.
+The decoded-frame and bounded-translation optimizations above remain applicable.

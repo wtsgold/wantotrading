@@ -1,11 +1,10 @@
 # wantotrading Web
 
-The default responsive homepage now works without signing in on desktop and
-phones. Basic charts, timeframes and trend/horizontal drawings load immediately;
-the four integrated workspaces start only after their first Load module action.
-Use the full-workspace selector for the original trading interface. A small
-Windows online client uses this same site without installing the module runtimes
-locally. See [online edition](../docs/online-edition.md).
+The default homepage is the current PC trading interface, including its toolbar,
+drawing tools and right-hand icon rail. It works before login; personal features
+use the unified account. Only the four integrated workspaces have a first Load
+action. The same interface is used by phone browsers and the small Windows
+online client. See [online edition](../docs/online-edition.md).
 
 A separate browser application with unified email/password accounts, a user
 management page and isolated personal workspaces. Reuses the same Better Auth

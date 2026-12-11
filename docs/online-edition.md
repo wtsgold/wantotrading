@@ -1,23 +1,18 @@
 # Online edition and deferred workspaces
 
-The default experience is the same lightweight, responsive chart homepage on
-desktop browsers, phones and the Windows online client. It starts without an
-account and without spawning a native terminal or an integrated workspace.
-Public OHLC/catalog/search requests use the shared, bounded market cache;
-anonymous callers cannot use private settings, agents, scripts or arbitrary
-worker commands. Chart pan, timeframes, MA/EMA/RSI and trend/horizontal drawings
-work immediately. Guest changes stay in this browser session. The explicit
-login checkbox can save the guest chart/drawings to that account.
+The default homepage uses the existing PC egui interface and rendering path on
+web, the online Windows client and phone browsers: the same top toolbar, left
+drawing tools, right icon rail, indicators and chart controls. Charts and drawing
+work before login. The previous separate basic shell and its toggle were removed;
+an old `wanto-experience=lite` browser setting is migrated away. Performance and
+small-client requirements must not introduce a different chart interface.
 
-The selector switches to the original full trading workspace when requested.
-The four independently hosted workspaces show a Load module button on first
-entry. Only that button obtains a launch grant/starts the server runtime and
-loads the iframe. Loaded iframes stay attached and keep state during navigation
-and basic/full mode switches. Logout destroys them. This is a resource-loading
-choice, not a paid tier. Custom studies/scans/alerts remain available through
-the full workspace and the account tools. Existing native PC/web account sync
-remains in place; the online Windows client uses the same browser account and
-site preferences as the web/phone UI.
+The four independently hosted workspaces still show a Load module button on
+first entry. Only that button obtains a launch grant, starts the module runtime
+and loads its iframe. Loaded iframes stay attached during navigation. Signing out
+destroys them. Chart/indicator/drawing tools belong to the default PC interface
+and do not have a separate Load gate. Existing native PC/web account sync remains
+in place; guest drawings can be claimed after explicit confirmation at login.
 
 The online client is `crates/online-client` (`wanto-online.exe`). It embeds only a
 small WebView host and branded icons, not egui/Pine, Node, Python, MongoDB or the

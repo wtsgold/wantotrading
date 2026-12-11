@@ -106,7 +106,7 @@ mod desktop {
                 });
             if qa {
                 let target = serde_json::to_string(&self.url).unwrap();
-                builder = builder.with_initialization_script(format!("if(location.href==='about:blank')addEventListener('DOMContentLoaded',()=>{{document.querySelector('input').value=new URL({target}).origin;document.querySelector('form').requestSubmit();}});const q=setInterval(()=>{{if(document.querySelector('.lite-shell .chart-canvas')){{clearInterval(q);window.ipc.postMessage(JSON.stringify({{kind:'qa',title:document.title,chart:true,lite:true,optionalFrames:document.querySelectorAll('iframe').length}}));}}}},200);"));
+                builder = builder.with_initialization_script(format!("if(location.href==='about:blank')addEventListener('DOMContentLoaded',()=>{{document.querySelector('input').value=new URL({target}).origin;document.querySelector('form').requestSubmit();}});const q=setInterval(()=>{{if(document.querySelector('.terminal-canvas')&&document.querySelectorAll('.pc-rail-target').length>0){{clearInterval(q);window.ipc.postMessage(JSON.stringify({{kind:'qa',title:document.title,chart:true,desktopShell:true,optionalFrames:document.querySelectorAll('iframe').length}}));}}}},200);"));
             }
             if let Some(url) = &self.url
                 && !qa

@@ -6,7 +6,9 @@ and provider/license attribution. Internal Cargo/SDK names, workspace/keyring
 identifiers, Windows shell identity and installer upgrade GUID stay compatible.
 Four independently hosted right-rail workspaces retain their sessions:
 global dashboard, intelligence hub, stock research and market heatmap.
-The responsive online edition defaults to a usable guest chart homepage;
+The online homepage MUST use the current PC egui trading interface on every
+device, including its icons, top toolbar and left drawing tools. Do not replace
+it with a second basic/chart shell or restore the old lite preference;
 optional workspaces require an explicit first Load action. The separate small
 Windows `wanto-online` client hosts the same site without local module runtimes.
 See `docs/online-edition.md` for the build, device behavior and deployment limits.

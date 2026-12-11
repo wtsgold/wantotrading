@@ -30,6 +30,6 @@ if($VerificationURL){
     if(!$p.WaitForExit(45000)){Stop-Process -Id $p.Id;throw 'Owned client QA timed out'}
     if($p.ExitCode -ne 0 -or !(Test-Path -LiteralPath $report)){throw 'Native client QA failed'}
     $result=Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-    if(!$result.chart -or !$result.native_icons -or !$result.connected_via_setup -or $result.optionalFrames -ne 0){throw 'Homepage, icon or deferred module verification failed'}
+    if(!$result.chart -or !$result.desktopShell -or !$result.native_icons -or !$result.connected_via_setup -or $result.optionalFrames -ne 0){throw 'Homepage, icon or deferred module verification failed'}
     Write-Output 'Native online client homepage/icon/setup/module checks passed.'
 }
