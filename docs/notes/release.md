@@ -15,6 +15,11 @@ manifest checks every payload file; fixed order/timestamps keep repeated inputs
 deterministic. `scripts/package-complete-windows.py` documents the machine-local
 input format. Include flat prepared npm dependencies for research's editable
 frontend to avoid pnpm junctions and Windows long-path extraction failures.
+For large prepared dependency trees, the private configuration can set `zip_tool`
+to a 7-Zip executable. Parallel file hashes and the optional threaded ZIP writer
+retain the independent per-file SHA verification. The compressor binary's digest
+is recorded, timestamps are disabled, and regression checks compare repeated
+identical-input archives with `WANTO_PACKAGE_TEST_7ZIP` set to that executable.
 Never place build input paths, private runtime.json, account secrets or databases
 in that ZIP. Public source ZIPs and component licenses remain included.
 Recipients extract the whole archive and open `opentern.exe`; the app creates

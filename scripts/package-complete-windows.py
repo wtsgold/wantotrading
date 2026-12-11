@@ -12,6 +12,8 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 
@@ -198,25 +200,42 @@ def prepare(base, config, stage, resume=False):
     return manifest
 
 
-def archive_stage(base, stage, output):
+def archive_stage(base, stage, output, zip_tool=None):
     manifest, files = verify_native(base)
     for name, content in {**files, "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode()}.items():
         (stage / name).write_bytes(content)
     (stage / ".complete-stage.json").unlink(missing_ok=True)
     (stage / "complete-manifest.json").unlink(missing_ok=True)
     members = sorted(p for p in stage.rglob("*") if p.is_file())
-    metadata = {"schema": 1, "source_commit": manifest["source_commit"], "native_manifest_sha256": sha(stage / "manifest.json"), "sha256": {p.relative_to(stage).as_posix(): sha(p) for p in members}}
+    checksums = {}
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for offset in range(0, len(members), 1024):
+            batch = members[offset:offset + 1024]
+            checksums.update((p.relative_to(stage).as_posix(), digest) for p, digest in zip(batch, pool.map(sha, batch)))
+    metadata = {"schema": 1, "source_commit": manifest["source_commit"], "native_manifest_sha256": sha(stage / "manifest.json"), "sha256": checksums}
+    if zip_tool:
+        metadata["archive_tool_sha256"] = sha(Path(zip_tool))
     (stage / "complete-manifest.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
     pending = output.with_suffix(".partial.zip")
-    with zipfile.ZipFile(pending, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-        for path in sorted(p for p in stage.rglob("*") if p.is_file()):
-            entry = zipfile.ZipInfo(path.relative_to(stage).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            entry.create_system = 0
-            entry.external_attr = 0x20
-            with path.open("rb") as source, archive.open(entry, "w", force_zip64=True) as target:
-                shutil.copyfileobj(source, target, 1024 * 1024)
+    if zip_tool:
+        names = [p.relative_to(stage).as_posix() for p in members] + ["complete-manifest.json"]
+        if any("\n" in name or "\r" in name for name in names):
+            raise ValueError("Control characters in a bundle filename")
+        with tempfile.TemporaryDirectory(prefix="wanto-zip-list-", dir=output.parent) as temp:
+            listing = Path(temp) / "files.txt"
+            listing.write_text("\n".join(names) + "\n", encoding="utf-8")
+            pending.unlink(missing_ok=True)
+            subprocess.run([str(zip_tool), "a", "-tzip", "-mx=5", "-mmt=8", "-mtc=off", "-mta=off", "-mtm=off", "-scsUTF-8", "-spd", "-y", str(pending.resolve()), "@" + str(listing.resolve())], cwd=stage, stdout=subprocess.DEVNULL, check=True)
+    else:
+        with zipfile.ZipFile(pending, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
+            for path in members + [stage / "complete-manifest.json"]:
+                entry = zipfile.ZipInfo(path.relative_to(stage).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                entry.create_system = 0
+                entry.external_attr = 0x20
+                with path.open("rb") as source, archive.open(entry, "w", force_zip64=True) as target:
+                    shutil.copyfileobj(source, target, 1024 * 1024)
     verify(pending)
     pending.replace(output)
     output.with_suffix(output.suffix + ".sha256").write_text(sha(output) + "  " + output.name + "\n", encoding="utf-8")
@@ -225,7 +244,7 @@ def archive_stage(base, stage, output):
 
 def pack(base, config, output, stage):
     prepare(base, config, stage)
-    return archive_stage(base, stage, output)
+    return archive_stage(base, stage, output, config.get("zip_tool"))
 
 
 if __name__ == "__main__":

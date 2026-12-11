@@ -24,6 +24,8 @@ class CompletePackageTests(unittest.TestCase):
             with zipfile.ZipFile(archive, "w") as source:
                 source.writestr("LICENSE", "synthetic public source")
             config = {"node": str(root / "node.exe"), "python_base": str(root / "python"), "python_site": str(root / "python"), "mongo_dir": str(root / "mongo"), "modules": {}}
+            if os.environ.get("WANTO_PACKAGE_TEST_7ZIP"):
+                config["zip_tool"] = os.environ["WANTO_PACKAGE_TEST_7ZIP"]
             for folder, (_, marker) in module.MODULES.items():
                 public = root / "projects" / folder
                 (public / marker).parent.mkdir(parents=True, exist_ok=True)
