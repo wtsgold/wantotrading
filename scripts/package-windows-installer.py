@@ -7,6 +7,7 @@ No download or machine-specific dependency discovery occurs at install time.
 import argparse
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -68,7 +69,10 @@ def build(stage, compiler, output):
         lines.append(f'Source: "{path}"; DestDir: "{dest}"; Flags: ignoreversion')
     listing.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     suffix = hashes["opentern.exe"][:16]
-    subprocess.run([str(compiler), "/Qp", "/DPayload=" + str(stage), "/DPayloadFiles=" + str(listing), "/DOutDir=" + str(output), "/DLaunchExe=wantotrading-" + suffix + ".exe", "/DLaunchIcon=wantotrading-" + hashes["opentern.ico"][:16] + ".ico", str(ROOT / "packaging/windows/complete.iss")], check=True)
+    version = native.get("native_verification", {}).get("version", "")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("Native verified version is required")
+    subprocess.run([str(compiler), "/Qp", "/DVersion=" + version, "/DPayload=" + str(stage), "/DPayloadFiles=" + str(listing), "/DOutDir=" + str(output), "/DLaunchExe=wantotrading-" + suffix + ".exe", "/DLaunchIcon=wantotrading-" + hashes["opentern.ico"][:16] + ".ico", str(ROOT / "packaging/windows/complete.iss")], check=True)
     installer = output / "wantotrading-complete-windows-x64-setup.exe"
     digest = complete.sha(installer)
     installer.with_suffix(".exe.sha256").write_text(digest + "  " + installer.name + "\n", encoding="utf-8")
