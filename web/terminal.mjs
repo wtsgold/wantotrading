@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {runtimeAccess} from './runtime-access.mjs';
 import {nativeState} from "./native-state.mjs";
 import {nativeSync} from './sync.mjs';
 import {ObjectId} from "mongodb";
@@ -11,11 +12,13 @@ import {fail} from './model.mjs';
 const within=(root,path)=>{const rel=relative(realpathSync(root),realpathSync(path));return !rel.startsWith('..')&&!isAbsolute(rel);};
 const ensureDir=(root,path)=>{const rel=relative(root,path);if(rel.startsWith('..')||isAbsolute(rel))throw fail(400,'目录无效');let current=root;for(const part of rel.split(/[\\/]/).filter(Boolean)){current=join(current,part);if(existsSync(current)){if(lstatSync(current).isSymbolicLink()||!statSync(current).isDirectory())throw fail(400,'目录无效');}else mkdirSync(current,{mode:0o700});}};
 const digest=s=>createHash('sha256').update(s).digest('hex');
-export function createTerminals({db,state,binary,containerImage,publicDeployment=false,maxInstances=6,secret,pythonBinary,diagnostic=()=>{},sync,guest=false}){
+export function createTerminals({db,state,binary,containerImage,publicDeployment=false,localUsers=[],maxInstances=6,secret,pythonBinary,diagnostic=()=>{},sync,guest=false}){
+ const allowedRuntime=user=>runtimeAccess({user,image:containerImage,publicDeployment,localUsers});
  const sessions=new Map(),starting=new Map();let closed=false;
  const owned=userId=>join(state,'users',digest(userId),'terminal');
  async function stop(userId){const row=sessions.get(userId);if(!row)return;sessions.delete(userId);row.child.stdin.end();await Promise.race([new Promise(ok=>row.child.once('exit',ok)),new Promise(ok=>setTimeout(ok,8000))]);if(row.child.exitCode===null){if(row.container)await runFile('docker',['stop','--time','10',row.container],{windowsHide:true}).catch(()=>{});row.child.kill();}}
  async function start(userId){
+  if(!guest&&!allowedRuntime(await db.collection('user').findOne({_id:new ObjectId(userId)})))throw fail(403,'此账号尚未获准运行工作台');
   const existing=sessions.get(userId);if(existing){existing.detached=false;existing.fullTextures=true;existing.last=Date.now();return existing;}
   if(starting.has(userId))return starting.get(userId);
   const pending=(async()=>{
@@ -54,17 +57,17 @@ export function createTerminals({db,state,binary,containerImage,publicDeployment
   for(const[user,row]of sessions){
    if(closed)break;
    if(Date.now()>(row.retryAt||0)&&Date.now()-row.last>1500&&row.native.active&&!row.pending){
-    const allowed=await db.collection('user').findOne({_id:new ObjectId(user),banned:{$ne:true}});if(!allowed||!containerImage&&allowed.role!=='admin'){await stop(user);continue;}
+    const allowed=await db.collection('user').findOne({_id:new ObjectId(user),banned:{$ne:true}});if(!allowedRuntime(allowed)){await stop(user);continue;}
     try{await frame(user,row,{width:row.width,height:row.height,events:[]});}catch(error){if(String(error.name).startsWith('Mongo'))row.retryAt=Date.now()+5000;else await stop(user);}
    }else if(Date.now()-row.last>120000&&!row.native.active)await stop(user);
   }
  }catch{}finally{ticking=false;}},1000);timer.unref();
  // Resume only already-enabled native background alerts, never create or rearm.
- const resume=db.collection('web_native_workspaces').find({active:true}).limit(maxInstances).toArray().then(async rows=>{for(const row of rows){if(closed)break;const user=await db.collection('user').findOne({_id:new ObjectId(row._id),banned:{$ne:true}});if(!user||!containerImage&&user.role!=='admin')continue;try{const runtime=await start(row._id);runtime.detached=true;runtime.last=0;await frame(row._id,runtime,{width:1400,height:900,events:[]});}catch{}}}).catch(()=>{});
+ const resume=db.collection('web_native_workspaces').find({active:true}).limit(maxInstances).toArray().then(async rows=>{for(const row of rows){if(closed)break;const user=await db.collection('user').findOne({_id:new ObjectId(row._id),banned:{$ne:true}});if(!allowedRuntime(user))continue;try{const runtime=await start(row._id);runtime.detached=true;runtime.last=0;await frame(row._id,runtime,{width:1400,height:900,events:[]});}catch{}}}).catch(()=>{});
  return {
   async handle({userId,user,path,method,body,json,file}){
    if(!path.startsWith('/api/terminal/'))return false;
-   if(!containerImage&&!guest&&user.role!=='admin')throw fail(403,'完整工作台尚未开放，请联系管理员');
+   if(!guest&&!allowedRuntime(user))throw fail(403,'此账号尚未获准在本机运行工作台，请由本机所有者开通测试权限');
    if(guest&&!['/api/terminal/open','/api/terminal/frame','/api/terminal/close'].includes(path))throw fail(401,'登录后才能保存、上传或下载个人文件');
    if(path==='/api/terminal/open'&&method==='POST'){if(guest){const input=await body();const timezone=typeof input.timezone==='string'&&input.timezone.length<80?input.timezone:'UTC';try{new Intl.DateTimeFormat('en',{timeZone:timezone});}catch{throw fail(400,'时区无效');}await db.collection('web_preferences').updateOne({_id:userId},{$set:{data:{timezone,language:["en","zh-Hans"].includes(input.language)?input.language:"zh-Hans"}}},{upsert:true});}const row=await start(userId);return json(200,{id:row.id,isolated:!!containerImage,guest});}
    if(path==='/api/terminal/close'&&method==='POST'){const q=await body();const row=sessions.get(userId);if(row?.id===q.id){row.detached=true;row.last=0;if(!row.native.active)await stop(userId);}return json(200,{ok:true});}
@@ -103,8 +106,8 @@ export function createTerminals({db,state,binary,containerImage,publicDeployment
   async snapshot(userId){const row=await start(userId);const result=await frame(userId,row,{width:row.width,height:row.height,events:[],syncExport:true});return result.syncSnapshot;},
   async release(userId){await stop(userId);if(guest){const root=join(state,'users'),dir=join(root,digest(userId));if(existsSync(dir)&&!lstatSync(dir).isSymbolicLink()&&within(root,dir))try{rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}},
   async pruneGuests(ids){if(!guest)return;const keep=new Set(ids.map(digest)),root=join(state,'users');for(const id of sessions.keys())if(!keep.has(digest(id)))await stop(id);if(!existsSync(root))return;for(const name of readdirSync(root)){if(!/^[a-f0-9]{64}$/.test(name)||keep.has(name))continue;const dir=join(root,name);if(!lstatSync(dir).isSymbolicLink()&&statSync(dir).isDirectory()&&within(root,dir)&&Date.now()-statSync(dir).mtimeMs>12*3600000)try{rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}},
-  async wake(userId){const user=await db.collection('user').findOne({_id:new ObjectId(userId),banned:{$ne:true}});if(!user||!containerImage&&user.role!=='admin')return;const row=await start(userId);row.last=0;await frame(userId,row,{width:row.width,height:row.height,events:[]});},
-  async control(userId,id,change){const account=await db.collection('user').findOne({_id:new ObjectId(userId),banned:{$ne:true}});if(!account||!containerImage&&account.role!=='admin')throw fail(403,'完整工作台尚未开放，请联系管理员');if(!Number.isSafeInteger(id)||id<=0)throw fail(400,'警报标识无效');const row=await start(userId);row.controls.push({id,...change});if(!row.pending){await frame(userId,row,{width:row.width,height:row.height,events:[]});}return {ok:true};},
+  async wake(userId){const user=await db.collection('user').findOne({_id:new ObjectId(userId),banned:{$ne:true}});if(!allowedRuntime(user))return;const row=await start(userId);row.last=0;await frame(userId,row,{width:row.width,height:row.height,events:[]});},
+  async control(userId,id,change){const account=await db.collection('user').findOne({_id:new ObjectId(userId),banned:{$ne:true}});if(!allowedRuntime(account))throw fail(403,'此账号尚未获准在本机运行工作台，请由本机所有者开通测试权限');if(!Number.isSafeInteger(id)||id<=0)throw fail(400,'警报标识无效');const row=await start(userId);row.controls.push({id,...change});if(!row.pending){await frame(userId,row,{width:row.width,height:row.height,events:[]});}return {ok:true};},
   async close(){closed=true;clearInterval(timer);await resume;await Promise.allSettled([...starting.values()]);await Promise.allSettled([...sessions.keys()].map(stop));},
  };
 }

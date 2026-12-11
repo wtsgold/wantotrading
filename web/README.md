@@ -6,6 +6,22 @@ use the unified account. Only the four integrated workspaces have a first Load
 action. The same interface is used by phone browsers and the small Windows
 online client. See [online edition](../docs/online-edition.md).
 
+Loopback previews run native scripts under the local computer owner's account.
+An ordinary registered test account therefore needs a separate local execution
+grant; making the account an administrator is unnecessary. With the preview
+running, use its registered user ID (shown in account management):
+
+```powershell
+node web/local-access.mjs D:\path\to\preview-data grant <user-id>
+```
+
+Restart the preview to apply. Replace `grant` with `revoke` to remove access.
+The private `local-runtime-users.json` file grants both the original PC workspace
+and configured integrated modules, without changing account roles or sharing
+personal settings. It is never editable through the website. These grants do
+not enable native execution in a public deployment: public accounts require
+the isolated terminal/module images documented below.
+
 A separate browser application with unified email/password accounts, a user
 management page and isolated personal workspaces. Reuses the same Better Auth
 and MongoDB account stack as the integrated OpenStock project. It does not reuse

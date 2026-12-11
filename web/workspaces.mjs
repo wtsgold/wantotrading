@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {runtimeAccess} from './runtime-access.mjs';
 import {runtimeNetwork} from "./runtime-network.mjs";
 import {createServer,request} from 'node:http';
 import {spawn,execFile} from 'node:child_process';
@@ -17,7 +18,7 @@ const apps={world:'world-monitor',intel:'osiris',research:'tick-stock-panel',mar
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 const cookie=(req,name)=>(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1);
 
-export async function createWorkspaces({db,state,mainOrigin,descriptors={},marketBinary,mongoBinary,publicDeployment=false}) {
+export async function createWorkspaces({db,state,mainOrigin,descriptors={},marketBinary,mongoBinary,publicDeployment=false,localUsers=[]}) {
  const gates=new Map(),running=new Map(),starting=new Map();let closed=false;
  await db.collection('web_workspace_grants').createIndex({expiresAt:1},{expireAfterSeconds:0});
  await db.collection('web_workspace_tickets').createIndex({expiresAt:1},{expireAfterSeconds:0});
@@ -76,7 +77,7 @@ export async function createWorkspaces({db,state,mainOrigin,descriptors={},marke
     const token=cookie(req,cookieName);if(!/^[a-f0-9]{64}$/.test(token||''))return deny(401,'请先登录 wantotrading，再打开此工作台');
     const grant=await db.collection('web_workspace_grants').findOne({_id:hash(token),module:key,expiresAt:{$gt:new Date()}});
     const account=grant?await identity(grant.sessionId,grant.userId):null;if(!account)return deny(401,'登录已失效，请回到主工作台登录');
-    if(!descriptor.image&&account.role!=='admin')return deny(403,'此工作台尚未开放，请联系管理员');
+    if(!runtimeAccess({user:account,image:descriptor.image,publicDeployment,localUsers}))return deny(403,'此账号尚未获准在本机运行工作台');
     if(url.pathname==='/_wanto/language'&&req.method==='POST'){
      if(req.headers.origin!==origin)return deny(403,'Invalid origin');let text='';for await(const chunk of req){text+=chunk;if(text.length>1024)return deny(413,'Too large');}let data;try{data=JSON.parse(text);}catch{return deny(400,'Invalid language');}if(!['en','zh'].includes(data.language))return deny(400,'Invalid language');const row=await launchProcess(grant.userId+':'+key,grant.userId,{...descriptor,key},account);row.jar.set('NEXT_LOCALE',data.language);res.writeHead(200,{'content-type':'application/json'});return res.end('{"ok":true}');
     }
@@ -118,7 +119,7 @@ export async function createWorkspaces({db,state,mainOrigin,descriptors={},marke
  return {
   origins:[...gates.values()].map(g=>g.origin),
   list(){return Object.entries(names).map(([key,name])=>({key,name,available:gates.has(key)}));},
-  async claim(key,session,userId){const gate=gates.get(key);if(!gate)throw Error('此完整工作台尚未安装');const raw=randomBytes(32).toString('hex');await db.collection('web_workspace_tickets').insertOne({_id:hash(raw),module:key,userId,sessionId:session._id,sessionExpires:session.expiresAt,expiresAt:new Date(Date.now()+60000)});return {url:gate.origin+'/_wanto/claim?ticket='+raw,origin:gate.origin};},
+  async claim(key,session,userId){const gate=gates.get(key);if(!gate)throw Error('此完整工作台尚未安装');const account=await identity(session._id,userId);if(!runtimeAccess({user:account,image:gate.d.image,publicDeployment,localUsers}))throw Object.assign(Error('此账号尚未获准在本机运行工作台'),{status:403});const raw=randomBytes(32).toString('hex');await db.collection('web_workspace_tickets').insertOne({_id:hash(raw),module:key,userId,sessionId:session._id,sessionExpires:session.expiresAt,expiresAt:new Date(Date.now()+60000)});return {url:gate.origin+'/_wanto/claim?ticket='+raw,origin:gate.origin};},
   async close(){closed=true;clearInterval(timer);for(const g of gates.values()){g.host.closeAllConnections();await new Promise(ok=>g.host.close(ok));}await Promise.allSettled([...starting.values()]);await Promise.allSettled([...running.keys()].map(stop));},
  };
 }

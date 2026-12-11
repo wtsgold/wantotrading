@@ -8,6 +8,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {MongoClient} from 'mongodb';
 import {startWeb} from './server.mjs';
+import {localRuntimeUsers} from './runtime-access.mjs';
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCommit,analysisBinary,terminalBinary,pythonBinary},{webOptions={}}={}){
  const state=resolve(dataDir);if(!existsSync(mongoBinary)||!existsSync(worker))throw Error('Provide existing MongoDB and market worker executables');
@@ -34,7 +35,8 @@ export async function startLocal({dataDir,mongoBinary,worker,port=8787,sourceCom
    }catch{await root?.close();root=null;await pause(250);}
   }
   if(!ready)throw Error('Independent web database startup timed out');
-  const config={host:'127.0.0.1',port,mongoUri:appUri,database:'wantotrading_web',worker:resolve(worker),dataDir:state,authSecret:secrets.authSecret,localFirstOwner:true,sourceCommit,mongoBinary,analysisBinary,terminalBinary,pythonBinary,workspaces:existsSync(join(state,'workspaces.json'))?JSON.parse(readFileSync(join(state,'workspaces.json'),'utf8')):{}};
+  const localUsers=join(state,'local-runtime-users.json');
+  const config={localRuntimeUsers:localRuntimeUsers(existsSync(localUsers)?JSON.parse(readFileSync(localUsers,'utf8')):[]),host:'127.0.0.1',port,mongoUri:appUri,database:'wantotrading_web',worker:resolve(worker),dataDir:state,authSecret:secrets.authSecret,localFirstOwner:true,sourceCommit,mongoBinary,analysisBinary,terminalBinary,pythonBinary,workspaces:existsSync(join(state,'workspaces.json'))?JSON.parse(readFileSync(join(state,'workspaces.json'),'utf8')):{}};
   writeFileSync(join(state,'runtime-private.json'),JSON.stringify(config),{mode:0o600});
   web=await startWeb(config,webOptions);let stopping=false;
   return {...web,async close(){if(stopping)return;stopping=true;await web.close();try{await root.db('admin').command({shutdown:1,force:false});}catch{}await root.close();if(child.exitCode===null)await Promise.race([new Promise(ok=>child.once('exit',ok)),pause(10000)]);if(child.exitCode===null)child.kill();}};
