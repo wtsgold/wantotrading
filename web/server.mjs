@@ -97,6 +97,13 @@ export async function startWeb(config,{database,marketClient,intelligence,termin
     const file=join(here,'public',assets.get(path));if(!existsSync(file))throw fail(404,'页面资源未准备完成');
     res.writeHead(200,{'content-type':mime[file.slice(file.lastIndexOf('.'))]||'application/octet-stream','cache-control':'no-cache'});return res.end(req.method==='HEAD'?undefined:readFileSync(file));
    }
+   if(path==='/model.mjs'&&req.method==='GET'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-cache'});return res.end(readFileSync(join(here,'model.mjs')));}
+   if(path==='/api/guest/market'&&req.method==='POST'){
+    // Public requests share the market cache; allow several viewers behind NAT.
+    take('guest-market:'+ip,360);const query=marketRequest(await body(req,16384));
+    if(!['status','catalog','search','bars'].includes(query.method)||query.count>1000)throw fail(403,'访客入口仅提供基础图表行情');
+    try{return json(200,await sharedMarket(query));}catch(e){res.setHeader('retry-after','10');throw fail(503,e.message||'行情服务暂时不可用');}
+   }
    if(path.startsWith('/api/guest/terminal/')){
     const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('wanto_guest='))?.slice('wanto_guest='.length);let guest=typeof cookie==='string'&&/^[a-f0-9]{96}$/.test(cookie)?await db.collection('web_guests').findOne({_id:deviceHash(cookie),expiresAt:{$gt:new Date()}}):null;
     if(!guest&&path==='/api/guest/terminal/open'&&req.method==='POST'){

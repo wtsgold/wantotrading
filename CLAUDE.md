@@ -6,9 +6,13 @@ and provider/license attribution. Internal Cargo/SDK names, workspace/keyring
 identifiers, Windows shell identity and installer upgrade GUID stay compatible.
 Four independently hosted right-rail workspaces retain their sessions:
 global dashboard, intelligence hub, stock research and market heatmap.
+The responsive online edition defaults to a usable guest chart homepage;
+optional workspaces require an explicit first Load action. The separate small
+Windows `wanto-online` client hosts the same site without local module runtimes.
+See `docs/online-edition.md` for the build, device behavior and deployment limits.
 Stock setup and exact provider coverage are in
-`integrations/stock-panels/README.md`; these are local applications, not a
-unified multi-user cloud platform.
+`integrations/stock-panels/README.md`. Their backends remain independent;
+the online edition provides shared sign-in and isolated per-user gateways.
 
 The complete Windows distribution also bundles all four prepared projects and
 Node/Python/MongoDB runtimes; `bundle-index.json` resolves public payload paths

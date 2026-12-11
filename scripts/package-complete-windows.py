@@ -130,6 +130,30 @@ def copy_node_runtime(source, dest, seeds, skip=()):
         visit(seed, modules.parent, True)
 
 
+def relocate_python_paths(stage, modules):
+    """Editable wheel pointers must never fall back to the build machine."""
+    site = stage / "runtime/python/Lib/site-packages"
+    for pointer in site.glob("*.pth"):
+        lines = []
+        for line in pointer.read_text(encoding="utf-8-sig").splitlines():
+            value = line.strip()
+            if not value or value.startswith(("#", "import ", "import\t")) or not Path(value).is_absolute():
+                lines.append(line)
+                continue
+            original = Path(value).resolve()
+            for folder, spec in modules.items():
+                root = Path(spec["root"]).resolve()
+                if original.is_relative_to(root):
+                    target = stage / "modules" / folder / original.relative_to(root)
+                    if not target.is_dir():
+                        raise ValueError("Missing editable Python package in bundle")
+                    lines.append(os.path.relpath(target, site).replace("\\", "/"))
+                    break
+            else:
+                raise ValueError("Python dependency points outside the public bundle")
+        pointer.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def copy_module(folder, source, dest, frontend_runtime=None, slim=False):
     # Deliberate public roots; never a wholesale copy of an application's state.
     roots = {
@@ -261,6 +285,7 @@ def prepare(base, config, stage, resume=False):
         archive = stage / "sources" / (folder + ".zip")
         source_archive(Path(spec["archive"]), archive)
         index["modules"][folder] = {"root": "modules/" + folder, "server": "integrations/" + server, "entry_marker": marker, "archive": "sources/" + archive.name, "archive_sha256": sha(archive)}
+    relocate_python_paths(stage, config["modules"])
     (stage / "bundle-index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
     webview_note = "已包含微软 WebView2 和 C++ 运行组件，无需另行下载项目或运行环境。" if config.get("webview") and config.get("vc_runtime") else "Windows 需要 Microsoft Edge WebView2 和 C++ 运行组件；缺少时请安装微软官方运行时。"
     (stage / "使用说明.txt").write_text("wantotrading 完整版（Windows x64）\n\n请解压整个压缩包到一个可写的文件夹，再打开 opentern.exe；不要只发送 EXE。\n已包含全球动态、情报中心、股票研究、市场热力图，以及 Node、Python、MongoDB 运行文件。\n各板块第一次点击自动启动，切换保留；数据和登录信息在使用者自己的目录中创建。\n看图和画线无需网站账号。PC 云端同步需要填写你部署的网站地址并登录同一账号。\n首次使用需要联网读取公开行情和资讯；受限制的数据源仍需使用者自行配置。\n" + webview_note + "\n本包不包含作者账号、API 密钥、指标、警报、浏览历史或本地数据库。\n源码及第三方许可在 sources、LICENSE.txt 和各组件目录中。\n", encoding="utf-8")

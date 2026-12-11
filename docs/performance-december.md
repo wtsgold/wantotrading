@@ -35,3 +35,10 @@ alerts and each isolated runtime. Per-user native/Next/Python processes consume
 memory even if pure function execution is accelerated; share only public market
 fetch/cache services and preserve account/process isolation. Do not infer safe
 concurrency or choose server specifications from these microbenchmarks.
+
+The new basic homepage renders charts in the browser and makes bounded public
+market requests through the shared cache. Its UI test confirms zero native
+terminal opens and zero module launches before an explicit load action. It also
+avoids downloading a complete symbol catalog on initial render. This reduces
+per-visitor work before advanced tools are requested; it is not a measured
+production concurrency claim.

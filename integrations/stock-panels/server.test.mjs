@@ -1,5 +1,11 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';import {join,resolve} from 'node:path';import {tmpdir} from 'node:os';import {startHost} from './server.mjs';
 import {request} from 'node:http';
+import {copyFrontendTree} from './server.mjs';
+import {mkdirSync,readFileSync,symlinkSync} from 'node:fs';
+test('frontend account seed copies Chinese paths without native recursive cp or link escapes',()=>{
+ const root=mkdtempSync(join(tmpdir(),'wanto-copy-')),source=join(root,'中文 源'),target=join(root,'中文 目标');
+ try{mkdirSync(join(source,'目录'),{recursive:true});writeFileSync(join(source,'目录','顶底.txt'),'顶底');copyFrontendTree(source,target);assert.equal(readFileSync(join(target,'目录','顶底.txt'),'utf8'),'顶底');const link=join(source,'outside');symlinkSync(target,link,process.platform==='win32'?'junction':'dir');assert.throws(()=>copyFrontendTree(source,join(root,'blocked')),/symbolic links/);}finally{assert.ok(resolve(root).startsWith(resolve(tmpdir())+(process.platform==='win32'?'\\':'/')+'wanto-copy-'));rmSync(root,{recursive:true,force:true});}
+});
 test('independent stock hosts require their own session and reject foreign origins',async()=>{
  const previous=process.cwd(),root=mkdtempSync(join(tmpdir(),'wanto-stock-test-'));writeFileSync(join(root,'LICENSE'),'test license');writeFileSync(join(root,'source.zip'),'test source');let a,b;
  try{

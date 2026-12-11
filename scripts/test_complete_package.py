@@ -12,6 +12,25 @@ spec.loader.exec_module(module)
 
 
 class CompletePackageTests(unittest.TestCase):
+    def test_editable_python_paths_are_relative_and_cannot_escape_the_bundle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            site = root / "stage/runtime/python/Lib/site-packages"
+            site.mkdir(parents=True)
+            source = root / "source"
+            (source / "packages/sample/src").mkdir(parents=True)
+            target = root / "stage/modules/tick-stock-panel/packages/sample/src"
+            target.mkdir(parents=True)
+            pointer = site / "editable.pth"
+            pointer.write_text(str(source / "packages/sample/src") + "\n", encoding="utf-8")
+            module.relocate_python_paths(root / "stage", {"tick-stock-panel": {"root": str(source)}})
+            value = pointer.read_text(encoding="utf-8").strip()
+            self.assertFalse(Path(value).is_absolute())
+            self.assertEqual((site / value).resolve(), target.resolve())
+            pointer.write_text(str(root / "unbundled-source"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "outside the public bundle"):
+                module.relocate_python_paths(root / "stage", {"tick-stock-panel": {"root": str(source)}})
+
     def test_production_closure_keeps_nested_versions_and_licenses(self):
         import json
         with tempfile.TemporaryDirectory() as temp:

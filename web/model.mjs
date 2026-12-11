@@ -2,7 +2,7 @@
 export const fail=(status,message)=>Object.assign(new Error(message),{status});
 const exact=(object,keys)=>object&&typeof object==='object'&&!Array.isArray(object)&&Object.keys(object).every(k=>keys.includes(k));
 export function preferences(input){
- if(!exact(input,['watchlist','panels','timezone','layout','indicators','newsMarket']))throw fail(400,'设置格式无效');
+ if(!exact(input,['watchlist','panels','timezone','layout','indicators','newsMarket','drawings']))throw fail(400,'设置格式无效');
  const id=s=>typeof s==='string'&&s.length>0&&s.length<=64&&/^[A-Z0-9:^._=!-]+$/i.test(s);
  const list=input.watchlist??[];
  if(!Array.isArray(list)||list.length>100||!list.every(id))throw fail(400,'自选最多保存100个代码');
@@ -14,7 +14,10 @@ export function preferences(input){
  if(!Array.isArray(indicators)||!indicators.every(v=>['ma20','ma50','ema12','ema26','rsi14'].includes(v)))throw fail(400,'指标选项无效');
  const layout=input.layout||1;if(![1,2,4].includes(layout))throw fail(400,'布局无效');
  const newsMarket=input.newsMarket||'all';if(!['all','crypto','stocks','energy'].includes(newsMarket))throw fail(400,'新闻市场无效');
- return {watchlist:[...new Set(list)],panels,timezone,layout,indicators:[...new Set(indicators)],newsMarket};
+ const drawings=input.drawings||{};
+ if(!drawings||typeof drawings!=='object'||Array.isArray(drawings)||Object.keys(drawings).length>100||JSON.stringify(drawings).length>262144)throw fail(400,'画线数量超过限制');
+ for(const[symbol,rows]of Object.entries(drawings))if(!id(symbol)||['__proto__','constructor','prototype'].includes(symbol)||!Array.isArray(rows)||rows.length>100||!rows.every(r=>exact(r,['tool','points'])&&['trend','horizontal'].includes(r.tool)&&Array.isArray(r.points)&&r.points.length===(r.tool==='trend'?2:1)&&r.points.every(p=>exact(p,['time','price'])&&Number.isFinite(p.time)&&Math.abs(p.time)<=8640000000000000&&Number.isFinite(p.price))))throw fail(400,'画线数据无效');
+ return {watchlist:[...new Set(list)],panels,timezone,layout,indicators:[...new Set(indicators)],newsMarket,drawings};
 }
 export function marketRequest(input){
  if(!exact(input,['method','symbol','symbols','market','exchange','query','tf','count']))throw fail(400,'行情请求格式无效');

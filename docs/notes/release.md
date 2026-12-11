@@ -6,6 +6,15 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 ### Consistent Windows packages and local updates
 
+**Current sharing target: online edition.** Use
+`scripts/package-online-windows.ps1` for the small, online-only PC client,
+which shares the responsive default chart and explicitly loaded optional
+workspaces with phones/web browsers. It is separate from the legacy local
+desktop installer below. See `docs/online-edition.md`; a public server/domain
+has not been deployed. The old large offline candidate was superseded before
+release; its final recipient check found editable Python paths and a Unicode
+recursive-copy abort, both now fixed in the public bundling/host code.
+
 For one-file sharing, add `-Installer -InstallerCompiler <ISCC.exe>` to the
 `-Local -Complete -BundleConfiguration` invocation. This prepares a slim public
 payload instead of an intermediate multi-GB ZIP, then compiles

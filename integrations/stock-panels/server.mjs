@@ -4,7 +4,7 @@ import {localeClient,localeResponse} from "../shared/locale.mjs";
 import {createServer,request} from 'node:http';
 import {createServer as portProbe} from 'node:net';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
-import {readFileSync,writeFileSync,mkdirSync,existsSync,cpSync,symlinkSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync,lstatSync,symlinkSync,readdirSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
@@ -13,12 +13,19 @@ import {createMarketClient} from './market-client.mjs';
 const equal=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const delay=ms=>new Promise(ok=>setTimeout(ok,ms));
 async function freePort(){const s=portProbe();await new Promise(ok=>s.listen(0,'127.0.0.1',ok));const p=s.address().port;await new Promise(ok=>s.close(ok));return p;}
+export function copyFrontendTree(source,target){
+ // Node 24's native recursive cp aborts on some Windows Unicode asset paths.
+ // Keep the public-to-private seed copy explicit and never follow source links.
+ const stat=lstatSync(source);if(stat.isSymbolicLink())throw Error('Frontend seed cannot contain symbolic links');
+ if(stat.isDirectory()){mkdirSync(target,{recursive:true});for(const name of readdirSync(source))copyFrontendTree(join(source,name),join(target,name));}
+ else if(stat.isFile())copyFileSync(source,target);
+}
 export async function startHost(config,{parentInput=process.stdin,handlerFactory,diagnostic=()=>{}}={}){
  const {root,application,state}=config;mkdirSync(state,{recursive:true});process.chdir(root);
  if(application==='tick-stock-panel'&&config.identity&&!config.staticDir){
   const frontend=join(state,'frontend'),base=join(root,'frontend');mkdirSync(frontend,{recursive:true});
-  for(const name of ['dist','public','src']){const source=join(base,name),target=join(frontend,name);if(!existsSync(source))continue;if(!existsSync(target))cpSync(source,target,{recursive:true});else if(name==='src')for(const child of readdirSync(source)){if(!existsSync(join(target,child)))cpSync(join(source,child),join(target,child),{recursive:true});}}
-  for(const name of readdirSync(base))if(/\.(json|js|mjs|ts|html|css|yaml)$/.test(name)&&!existsSync(join(frontend,name)))cpSync(join(base,name),join(frontend,name));
+  for(const name of ['dist','public','src']){const source=join(base,name),target=join(frontend,name);if(!existsSync(source))continue;if(!existsSync(target))copyFrontendTree(source,target);else if(name==='src')for(const child of readdirSync(source)){if(!existsSync(join(target,child)))copyFrontendTree(join(source,child),join(target,child));}}
+  for(const name of readdirSync(base))if(/\.(json|js|mjs|ts|html|css|yaml)$/.test(name)&&!existsSync(join(frontend,name)))copyFrontendTree(join(base,name),join(frontend,name));
   const modules=join(base,'node_modules'),alias=join(frontend,'node_modules');if(existsSync(modules)&&!existsSync(alias))symlinkSync(modules,alias,process.platform==='win32'?'junction':'dir');config.staticDir=join(frontend,'dist');
  }
 
