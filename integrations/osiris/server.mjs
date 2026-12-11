@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // A separate loopback-only application, with no native command/data bridge.
+import {localeClient,localeResponse} from "../shared/locale.mjs";
 import {createServer} from 'node:http';import {randomBytes,timingSafeEqual} from 'node:crypto';import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const same=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export async function startHost({root,port=0,bindHost='127.0.0.1',parentInput=process.stdin,handlerFactory}){
@@ -20,6 +21,8 @@ export async function startHost({root,port=0,bindHost='127.0.0.1',parentInput=pr
   if(url.pathname==='/opentern-locale.mjs'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(readFileSync(new URL('./locale.mjs',import.meta.url)));}
   if(url.pathname==='/opentern-addon.mjs'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8'});return res.end(readFileSync(new URL('./addon.mjs',import.meta.url)));}
   if(url.pathname==='/opentern-license'){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end(readFileSync(join(root,'LICENSE')));}
+  if(url.pathname==='/wanto-global-language.mjs'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(localeClient());}
+  localeResponse(req,res,'intel');
   await handle(req,res);
  }catch{if(!res.headersSent)res.writeHead(502);res.end('Local application request failed');}});
  await new Promise((ok,no)=>{host.once('error',no);host.listen(port,bindHost,ok);});origin='http://127.0.0.1:'+host.address().port;

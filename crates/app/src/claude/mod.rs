@@ -613,6 +613,9 @@ impl App {
     }
 
     pub(crate) fn claude_load(&mut self) {
+        if crate::browser_worker::guest() {
+            return;
+        }
         if self.claude.loaded {
             return;
         }
@@ -940,6 +943,9 @@ impl App {
     /// Sends one message in a chat (starting its CLI as needed); false when
     /// it couldn't.
     fn claude_dispatch(&mut self, id: u64, text: String, files: Vec<String>) -> bool {
+        if crate::browser_worker::require_login() {
+            return false;
+        }
         let Some(agent) = self.claude.chat_mut(id).map(|c| c.agent) else {
             return false;
         };
@@ -1353,6 +1359,13 @@ impl App {
     }
 
     pub(crate) fn claude_widget(&mut self, ui: &mut Ui, t: &Theme) {
+        if crate::browser_worker::require_login() {
+            return;
+        }
+        if crate::browser_worker::enabled() {
+            self.browser_agent_rect = Some(ui.available_rect_before_wrap());
+            return;
+        }
         self.claude_load();
         self.claude.unseen = false;
         // Thin, quiet scrollbars: hidden until you scroll or point at them.

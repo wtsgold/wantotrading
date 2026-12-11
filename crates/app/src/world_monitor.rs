@@ -336,6 +336,53 @@ impl App {
         }
     }
     fn dashboard_folder(&self, kind: Dashboard) -> PathBuf {
+        if !crate::browser_worker::enabled()
+            && let Some(folder) = crate::bundled::dashboard(
+                self.store.dir(),
+                kind.folder(),
+                self.account
+                    .session
+                    .as_ref()
+                    .map(|s| serde_json::json!({"id":s.id,"name":s.name,"email":s.email})),
+            )
+        {
+            return folder;
+        }
+        if let Some(session) = &self.account.session {
+            let target = self.store.dir().join("integrations").join(kind.folder());
+            if !target.join("runtime.json").is_file() {
+                let source = session.home.join("integrations").join(kind.folder());
+                if let Ok(bytes) = std::fs::read(source.join("runtime.json"))
+                    && let Ok(manifest) = serde_json::from_slice::<serde_json::Value>(&bytes)
+                {
+                    let mut config = serde_json::Map::new();
+                    for key in ["schema", "node", "root", "server", "entry_marker", "python", "mongo"] {
+                        if let Some(value) = manifest.get(key) {
+                            config.insert(key.into(), value.clone());
+                        }
+                    }
+                    config.insert("application".into(), kind.folder().into());
+                    config.insert("state".into(), target.to_string_lossy().to_string().into());
+                    config.insert("port".into(), 0.into());
+                    config.insert(
+                        "identity".into(),
+                        serde_json::json!({"id":session.id,"name":session.name,"email":session.email}),
+                    );
+                    if std::fs::create_dir_all(&target).is_ok() {
+                        let _ = std::fs::write(
+                            target.join("runtime.json"),
+                            serde_json::to_vec(&config).unwrap_or_default(),
+                        );
+                        for archive in ["source.zip", "worldmonitor-source.zip"] {
+                            if source.join(archive).is_file() {
+                                let _ = std::fs::copy(source.join(archive), target.join(archive));
+                            }
+                        }
+                    }
+                }
+            }
+            return target;
+        }
         self.dashboard(kind)
             .folder
             .clone()
@@ -345,8 +392,14 @@ impl App {
         self.dashboard_page(ui, t, Dashboard::WorldMonitor);
     }
     pub(crate) fn browser_surface(&self) -> serde_json::Value {
-        if self.settings.is_some() {
+        if self.settings.is_some() || self.account.language_open || self.account.open {
             return serde_json::Value::Null;
+        }
+        if self.layout.widget == Some(Widget::Claude) {
+            return self.browser_agent_rect.map_or(
+                serde_json::Value::Null,
+                |r| serde_json::json!({"key":"agent","rect":[r.min.x,r.min.y,r.max.x,r.max.y]}),
+            );
         }
         let (key, kind) = match self.layout.widget {
             Some(Widget::WorldMonitor) => ("world", Dashboard::WorldMonitor),
@@ -418,7 +471,11 @@ impl App {
         }
         let dir = self.dashboard_folder(kind);
         let ctx = self.egui_ctx.clone();
-        let blocked = self.modal.is_some() || self.settings.is_some() || egui::Popup::is_any_open(&ctx);
+        let blocked = self.modal.is_some()
+            || self.settings.is_some()
+            || self.account.open
+            || self.account.language_open
+            || egui::Popup::is_any_open(&ctx);
         let lang = crate::i18n::current().code();
         let lang = if lang == "zh-Hans" { "zh" } else { lang };
         let dark = self.t().dark;
@@ -548,6 +605,12 @@ impl App {
                     m.painted_hint = m.rail_hint.clone();
                 }
                 if m.language != lang {
+                    let simple = if lang.starts_with("zh") { "zh" } else { "en" };
+                    let init = format!(
+                        "localStorage.setItem('wm-locale-explicit',{0:?});localStorage.setItem('wantotrading-intel-language',{0:?});localStorage.setItem('wanto-global-language',{1:?});document.cookie='NEXT_LOCALE='+{0:?}+'; Path=/; SameSite=Lax';",
+                        simple, lang
+                    );
+                    let _ = view.evaluate_script(&init);
                     let url = serde_json::to_string(&format!("{}{}?lang={lang}", ready.url, kind.path())).unwrap();
                     let _ = view.evaluate_script(&format!("location.replace({url});"));
                     m.language = lang.into();

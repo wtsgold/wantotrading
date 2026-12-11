@@ -113,7 +113,24 @@ impl Agent {
         }
         dirs.push(PathBuf::from("/usr/local/bin"));
         dirs.push(PathBuf::from("/opt/homebrew/bin"));
-        self.find_in(&dirs, cfg!(windows))
+        self.find_in(&dirs, cfg!(windows)).or_else(|| {
+            // The Windows desktop installer carries a Codex CLI outside PATH.
+            // Discover the installed executable; never copy its credentials.
+            if cfg!(windows) && self == Self::Codex {
+                let root = PathBuf::from(std::env::var_os("ProgramFiles")?).join("WindowsApps");
+                let mut packages: Vec<_> = std::fs::read_dir(root)
+                    .ok()?
+                    .filter_map(Result::ok)
+                    .filter(|e| e.file_name().to_string_lossy().starts_with("OpenAI.Codex_"))
+                    .map(|e| e.path().join("app/resources/codex.exe"))
+                    .filter(|p| p.is_file())
+                    .collect();
+                packages.sort();
+                packages.pop()
+            } else {
+                None
+            }
+        })
     }
 
     /// Whether the CLI's bare name runs `exe` in a terminal.

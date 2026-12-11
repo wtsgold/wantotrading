@@ -3013,6 +3013,9 @@ msgstr "Menyer, dialoger och markeringar tonas mjukt in och ut."
 msgid "Merge"
 msgstr "Slå ihop"
 
+msgid "Merge this computer's data on first sign-in (backed up first)"
+msgstr ""
+
 msgid "Message"
 msgstr "Meddelande"
 
@@ -4677,6 +4680,9 @@ msgstr "sep"
 msgid "September"
 msgstr "september"
 
+msgid "Server address"
+msgstr ""
+
 msgid "Session"
 msgstr "Session"
 
@@ -4795,8 +4801,14 @@ msgstr "Sida"
 msgid "Sigma"
 msgstr "Sigma"
 
+msgid "Sign in"
+msgstr ""
+
 msgid "Sign in to {0}"
 msgstr "Logga in på {0}"
+
+msgid "Sign out"
+msgstr ""
 
 msgid "Signal"
 msgstr "Signal"
@@ -5134,6 +5146,14 @@ msgstr "Symbolens vattenstämpel"
 
 msgid "Symbols"
 msgstr "Symboler"
+
+#, message
+msgid "Sync conflict kept a local backup: {conflicts}"
+msgstr ""
+
+#, message
+msgid "Synced"
+msgstr ""
 
 msgid "System ({0})"
 msgstr "System ({0})"
@@ -5806,6 +5826,9 @@ msgstr "Använd gatewayen"
 msgid "Use the indices"
 msgstr "Använd indexen"
 
+msgid "Use the same account as the website"
+msgstr ""
+
 msgid "Use the screener"
 msgstr "Använd aktiefiltret"
 
@@ -5945,6 +5968,9 @@ msgstr "Bevakningslista: {0}"
 
 msgid "Watchlists"
 msgstr "Bevakningslistor"
+
+msgid "Watchlists, indicators, alerts, drawings and settings sync every 5 seconds. The server monitors alerts."
+msgstr ""
 
 msgid "Webhook"
 msgstr "Webhook"

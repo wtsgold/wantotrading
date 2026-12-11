@@ -456,6 +456,9 @@ impl App {
     }
 
     fn start_script(&mut self, file: &str, restore: Option<SavedStudy>) {
+        if crate::browser_worker::require_login() {
+            return;
+        }
         let Some(lang) = Lang::of(file) else { return };
         // Saved layouts name their scripts, and layouts can come from a file.
         if !opentern_core::transfer::stays_inside(file) {

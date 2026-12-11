@@ -357,6 +357,12 @@ impl Store {
         self.conn.execute("DELETE FROM alert_log", [])?;
         Ok(())
     }
+    /// Cloud receipts keep their server occurrence id; reading on either device
+    /// is monotonic and never turns an already-read occurrence unread again.
+    pub fn cloud_alert_log(&mut self, id: i64, alert: i64, time: i64, json: &str, read: bool) -> Result<()> {
+        self.conn.execute("INSERT INTO alert_log(id,alert_id,time,json,is_read) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET json=excluded.json,is_read=MAX(alert_log.is_read,excluded.is_read)",params![id,alert,time,json,i64::from(read)])?;
+        Ok(())
+    }
 
     /// A free-form setting the app owns (current layout, active watchlist).
     pub fn value(&self, key: &str) -> Option<String> {

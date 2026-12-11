@@ -988,7 +988,7 @@ impl App {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             // All workspace entries stay reachable at the minimum window height.
-            let count = (Widget::ALL.len() + 3 + usize::from(crate::browser_worker::enabled())) as f32;
+            let count = (Widget::ALL.len() + 5) as f32;
             let update_space = if self.updater.prompt() { 38.0 } else { 0.0 };
             let side = ((ui.available_height() - update_space - (count - 1.0) * 4.0) / count).clamp(24.0, 34.0);
             let home = w::tool_button(
@@ -1092,13 +1092,22 @@ impl App {
                     }
                     self.open_settings(crate::settings::Cat::Shortcuts);
                 }
-                if crate::browser_worker::enabled() {
+                {
                     let account = w::tool_button(ui, t, ph::USERS, tr("Account"), false, side);
                     crate::browser_worker::rail_target("account", tr("Account"), account.rect);
                     if account.clicked() {
-                        self.chart_home();
-                        crate::browser_worker::open("https://wantotrading.invalid/workspace/account");
+                        if crate::browser_worker::enabled() {
+                            self.chart_home();
+                            crate::browser_worker::open("https://wantotrading.invalid/workspace/account");
+                        } else {
+                            self.account.open = true;
+                        }
                     }
+                }
+                let language = w::tool_button(ui, t, ph::GLOBE, tr("Language"), self.account.language_open, side);
+                crate::browser_worker::rail_target("language", tr("Language"), language.rect);
+                if language.clicked() {
+                    self.account.language_open = !self.account.language_open;
                 }
                 if self.updater.prompt() {
                     self.update_button(ui, t);

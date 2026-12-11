@@ -18,7 +18,16 @@ impl TimeZoneChoice {
         match self {
             Self::Exchange => exchange.clone(),
             Self::Utc => TimeZone::UTC,
-            Self::Local => TimeZone::system(),
+            Self::Local => {
+                if crate::browser_worker::enabled() {
+                    std::env::var("WANTO_BROWSER_TZ")
+                        .ok()
+                        .and_then(|s| TimeZone::get(&s).ok())
+                        .unwrap_or_else(TimeZone::system)
+                } else {
+                    TimeZone::system()
+                }
+            }
             Self::Zone(zone) => TimeZone::get(zone).unwrap_or_else(|_| TimeZone::system()),
         }
     }

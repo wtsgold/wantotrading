@@ -3013,6 +3013,9 @@ msgstr "菜单、对话框和悬停效果平滑地显示和消失。"
 msgid "Merge"
 msgstr "合并"
 
+msgid "Merge this computer's data on first sign-in (backed up first)"
+msgstr "首次登录时合并本机数据（先备份）"
+
 msgid "Message"
 msgstr "消息"
 
@@ -4677,6 +4680,9 @@ msgstr "9月"
 msgid "September"
 msgstr "九月"
 
+msgid "Server address"
+msgstr "服务器地址"
+
 msgid "Session"
 msgstr "时段"
 
@@ -4795,8 +4801,14 @@ msgstr "方向"
 msgid "Sigma"
 msgstr "西格玛"
 
+msgid "Sign in"
+msgstr "登录"
+
 msgid "Sign in to {0}"
 msgstr "登录 {0}"
+
+msgid "Sign out"
+msgstr "退出登录"
 
 msgid "Signal"
 msgstr "信号"
@@ -5134,6 +5146,14 @@ msgstr "品种水印"
 
 msgid "Symbols"
 msgstr "品种"
+
+#, message
+msgid "Sync conflict kept a local backup: {conflicts}"
+msgstr "同步冲突，原改动已备份在本机：{conflicts}"
+
+#, message
+msgid "Synced"
+msgstr "已同步"
 
 msgid "System ({0})"
 msgstr "系统 ({0})"
@@ -5806,6 +5826,9 @@ msgstr "使用网关"
 msgid "Use the indices"
 msgstr "使用指数"
 
+msgid "Use the same account as the website"
+msgstr "使用与网页版相同的账号"
+
 msgid "Use the screener"
 msgstr "使用筛选器"
 
@@ -5945,6 +5968,9 @@ msgstr "自选：{0}"
 
 msgid "Watchlists"
 msgstr "自选列表"
+
+msgid "Watchlists, indicators, alerts, drawings and settings sync every 5 seconds. The server monitors alerts."
+msgstr "自选、指标、警报、画线和设置每 5 秒同步一次，警报由服务器持续监测。"
 
 msgid "Webhook"
 msgstr "Webhook"

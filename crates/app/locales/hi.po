@@ -3013,6 +3013,9 @@ msgstr "मेन्यू, डायलॉग और हाइलाइट स�
 msgid "Merge"
 msgstr "मिलाएँ"
 
+msgid "Merge this computer's data on first sign-in (backed up first)"
+msgstr ""
+
 msgid "Message"
 msgstr "संदेश"
 
@@ -4677,6 +4680,9 @@ msgstr "सित"
 msgid "September"
 msgstr "सितंबर"
 
+msgid "Server address"
+msgstr ""
+
 msgid "Session"
 msgstr "सत्र"
 
@@ -4795,8 +4801,14 @@ msgstr "पक्ष"
 msgid "Sigma"
 msgstr "सिग्मा"
 
+msgid "Sign in"
+msgstr ""
+
 msgid "Sign in to {0}"
 msgstr "{0} में साइन इन करें"
+
+msgid "Sign out"
+msgstr ""
 
 msgid "Signal"
 msgstr "सिग्नल"
@@ -5134,6 +5146,14 @@ msgstr "सिंबल वॉटरमार्क"
 
 msgid "Symbols"
 msgstr "सिंबल"
+
+#, message
+msgid "Sync conflict kept a local backup: {conflicts}"
+msgstr ""
+
+#, message
+msgid "Synced"
+msgstr ""
 
 msgid "System ({0})"
 msgstr "सिस्टम ({0})"
@@ -5806,6 +5826,9 @@ msgstr "गेटवे इस्तेमाल करें"
 msgid "Use the indices"
 msgstr "सूचकांक इस्तेमाल करें"
 
+msgid "Use the same account as the website"
+msgstr ""
+
 msgid "Use the screener"
 msgstr "स्क्रीनर इस्तेमाल करें"
 
@@ -5945,6 +5968,9 @@ msgstr "वॉचलिस्ट: {0}"
 
 msgid "Watchlists"
 msgstr "वॉचलिस्ट"
+
+msgid "Watchlists, indicators, alerts, drawings and settings sync every 5 seconds. The server monitors alerts."
+msgstr ""
 
 msgid "Webhook"
 msgstr "वेबहुक"

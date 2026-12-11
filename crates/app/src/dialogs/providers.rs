@@ -75,6 +75,9 @@ impl App {
     }
 
     pub(crate) fn open_providers(&mut self) {
+        if crate::browser_worker::require_login() {
+            return;
+        }
         self.modal = Some(super::Modal::Providers(Box::new(self.providers_form())));
     }
 

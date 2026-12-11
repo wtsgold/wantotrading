@@ -77,6 +77,9 @@ export async function createWorkspaces({db,state,mainOrigin,descriptors={},marke
     const grant=await db.collection('web_workspace_grants').findOne({_id:hash(token),module:key,expiresAt:{$gt:new Date()}});
     const account=grant?await identity(grant.sessionId,grant.userId):null;if(!account)return deny(401,'登录已失效，请回到主工作台登录');
     if(!descriptor.image&&account.role!=='admin')return deny(403,'此工作台尚未开放，请联系管理员');
+    if(url.pathname==='/_wanto/language'&&req.method==='POST'){
+     if(req.headers.origin!==origin)return deny(403,'Invalid origin');let text='';for await(const chunk of req){text+=chunk;if(text.length>1024)return deny(413,'Too large');}let data;try{data=JSON.parse(text);}catch{return deny(400,'Invalid language');}if(!['en','zh'].includes(data.language))return deny(400,'Invalid language');const row=await launchProcess(grant.userId+':'+key,grant.userId,{...descriptor,key},account);row.jar.set('NEXT_LOCALE',data.language);res.writeHead(200,{'content-type':'application/json'});return res.end('{"ok":true}');
+    }
     if(url.pathname==='/_wanto/storage.js'){
      res.writeHead(200,{'content-type':'text/javascript; charset=utf-8'});
      const saved=await db.collection('web_module_preferences').findOne({_id:grant.userId+':'+key});return res.end(storageBootstrap(hash(grant.userId).slice(0,24),mainOrigin,saved?.values||{}));

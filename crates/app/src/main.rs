@@ -18,9 +18,11 @@ macro_rules! shortcut {
 }
 
 use crate::i18n::tr;
+mod account;
 mod alerts;
 mod app;
 mod browser_worker;
+mod bundled;
 mod chart;
 mod claude;
 mod daemon;
@@ -144,6 +146,30 @@ fn main() -> eframe::Result<()> {
             }
             return Ok(());
         }
+        if std::env::args().nth(1).as_deref() == Some("--verify-bundled-dashboard") {
+            let args: Vec<_> = std::env::args().collect();
+            let result = (|| -> Result<(), String> {
+                let folder = args
+                    .get(2)
+                    .filter(|s| {
+                        matches!(
+                            s.as_str(),
+                            "world-monitor" | "osiris" | "tick-stock-panel" | "openstock"
+                        )
+                    })
+                    .ok_or("Unknown bundled dashboard")?;
+                let data = args.get(3).ok_or("Missing isolated verification workspace")?;
+                let report = args.get(4).ok_or("Missing verification report")?;
+                let folder = bundled::dashboard(std::path::Path::new(data), folder, None)
+                    .ok_or("Incomplete integrated bundle")?;
+                world_monitor::verify_native(&folder, std::path::Path::new(report))
+            })();
+            if let Err(error) = result {
+                eprintln!("Bundle verification: {error}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
     }
     #[cfg(windows)]
     if std::env::args().len() > 1 {
@@ -198,6 +224,7 @@ fn main() -> eframe::Result<()> {
     }
     let separate = data_dir.is_some();
     let dir = data_dir.unwrap_or_else(opentern_core::data_dir);
+    let dir = if daemon { dir } else { account::startup_dir(&dir) };
     diag::init(&dir);
     if daemon {
         std::process::exit(daemon::run(dir, demo));

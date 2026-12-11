@@ -153,6 +153,9 @@ const CACHE_SIZE_ID: &str = "settings-cache-size";
 impl App {
     /// Opens Settings at `cat` (or closes it if it's already showing that).
     pub(crate) fn open_settings(&mut self, cat: Cat) {
+        if crate::browser_worker::require_login() {
+            return;
+        }
         match &mut self.settings {
             Some(s) if s.cat == cat => self.settings = None,
             Some(s) => s.cat = cat,

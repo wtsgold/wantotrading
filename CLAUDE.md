@@ -4,11 +4,19 @@
 **wantotrading**, at `wtsgold/wantotrading`. Preserve the original copyright
 and provider/license attribution. Internal Cargo/SDK names, workspace/keyring
 identifiers, Windows shell identity and installer upgrade GUID stay compatible.
-Four independently installed right-rail workspaces retain their sessions:
+Four independently hosted right-rail workspaces retain their sessions:
 global dashboard, intelligence hub, stock research and market heatmap.
 Stock setup and exact provider coverage are in
 `integrations/stock-panels/README.md`; these are local applications, not a
 unified multi-user cloud platform.
+
+The complete Windows distribution also bundles all four prepared projects and
+Node/Python/MongoDB runtimes; `bundle-index.json` resolves public payload paths
+relative to the executable and creates private runtime manifests in each user's
+workspace. `scripts/package-windows.ps1 -Local -Complete -BundleConfiguration`
+extends the existing fixed icon/checksum build; never ship machine runtime.json,
+credentials or DBs. See `docs/account-sync.md` for the shared PC/web account,
+five-second portable-data sync, guest charts, global language and browser AI.
 
 `web/` is a separate web edition with Better Auth/MongoDB accounts,
 per-user workspaces and an admin page. It reuses public data through the

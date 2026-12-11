@@ -6,6 +6,20 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 ### Consistent Windows packages and local updates
 
+For sharing the integrated product, use `package-windows.ps1 -Local -Complete
+-BundleConfiguration <private-build-inputs.json>`. The normal updater archive
+stays unchanged; the additional `wantotrading-complete-windows-x64.zip` contains
+the four prepared public applications, Node/Python/MongoDB, optional fixed
+WebView2 and the matching app-local C++ runtime DLLs. Its independent complete
+manifest checks every payload file; fixed order/timestamps keep repeated inputs
+deterministic. `scripts/package-complete-windows.py` documents the machine-local
+input format. Include flat prepared npm dependencies for research's editable
+frontend to avoid pnpm junctions and Windows long-path extraction failures.
+Never place build input paths, private runtime.json, account secrets or databases
+in that ZIP. Public source ZIPs and component licenses remain included.
+Recipients extract the whole archive and open `opentern.exe`; the app creates
+module manifests under their own workspace using executable-relative paths.
+
 `scripts/package-windows.ps1` is the Windows build entry point. It runs fmt,
 clippy and workspace tests, then builds the final executable once. `-Local`
 uses the optimized development build; `-CargoRunner`, `-BinaryPath`,

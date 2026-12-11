@@ -17,6 +17,17 @@ static NEXT_PICKER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64:
 pub(crate) fn enabled() -> bool {
     std::env::var_os("WANTO_BROWSER_WORKER").is_some()
 }
+pub(crate) fn guest() -> bool {
+    std::env::var("WANTO_BROWSER_GUEST").as_deref() == Ok("1")
+}
+pub(crate) fn require_login() -> bool {
+    if guest() {
+        open("https://wantotrading.invalid/workspace/account");
+        true
+    } else {
+        false
+    }
+}
 pub(crate) fn rail_target(key: &str, label: &str, rect: egui::Rect) {
     if enabled() {
         RAIL_TARGETS.get_or_init(Default::default).lock().unwrap().insert(
@@ -133,7 +144,13 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
     opentern_core::transfer::apply_pending(dir);
     let mut store = opentern_core::Store::open(dir).map_err(|e| e.to_string())?;
     if store.value(crate::i18n::KEY).is_none() {
-        let _ = store.set_value(crate::i18n::KEY, "zh-Hans");
+        let _ = store.set_value(
+            crate::i18n::KEY,
+            &std::env::var("WANTO_BROWSER_LANG")
+                .ok()
+                .filter(|s| crate::i18n::Lang::from_code(s).is_some())
+                .unwrap_or_else(|| "zh-Hans".into()),
+        );
     }
     if store.value(crate::timezones::KEY).is_none()
         && let Ok(tz) = std::env::var("WANTO_BROWSER_TZ")
@@ -158,6 +175,16 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
             return Err("Frame input too large".into());
         }
         let q: Value = serde_json::from_str(&line).map_err(|_| "Invalid frame")?;
+        let mut sync_applied = None;
+        if let Some(data) = q.get("syncData").filter(|v| v.is_object()) {
+            let data: opentern_core::transfer::CloudData =
+                serde_json::from_value(data.clone()).map_err(|_| "Invalid sync data")?;
+            let expected: Option<opentern_core::transfer::CloudData> = q
+                .get("syncExpected")
+                .filter(|v| v.is_object())
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            sync_applied = Some(app.cloud_apply(&data, expected.as_ref())?);
+        }
         if let Some(route) = q["navigate"].as_str() {
             use crate::shell::{Tab, Widget};
             app.chart_home();
@@ -166,6 +193,7 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
                 "intel" => Some(Widget::Osiris),
                 "research" => Some(Widget::TickStock),
                 "markets" => Some(Widget::OpenStock),
+                "agent" => Some(Widget::Claude),
                 "alerts" => Some(Widget::Alerts),
                 "scanner" => Some(Widget::MarketScan),
                 _ => Some(Widget::Watchlist),
@@ -180,6 +208,14 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
                 "home" => app.chart_home(),
                 "theme" => app.toggle_dark(&ctx),
                 "shortcuts" => app.open_settings(crate::settings::Cat::Shortcuts),
+                "language" => app.account.language_open = !app.account.language_open,
+                "lang:en" | "lang:zh-Hans" => {
+                    let code = action.strip_prefix("lang:").unwrap();
+                    let lang = crate::i18n::Lang::from_code(code).unwrap();
+                    let _ = app.store.set_value(crate::i18n::KEY, code);
+                    app.set_language(lang, &ctx);
+                    app.account.language_open = false;
+                }
                 "account" => {
                     app.chart_home();
                     open("https://wantotrading.invalid/workspace/account");
@@ -368,6 +404,14 @@ pub(crate) fn run(dir: &Path) -> Result<(), String> {
         let native_events: Vec<_> = pending_events.values().cloned().collect();
         let result = json!({"width":width,"height":height,"meshes":meshes,"textures":textures,"free":out.textures_delta.free.iter().map(|id|format!("{id:?}")).collect::<Vec<_>>(),"cursor":format!("{:?}",out.platform_output.cursor_icon),"commands":commands,"activeAlerts":if crate::daemon::background_on(&app.store){app.alerts.list.iter().filter(|(a,_)|a.active).count()}else{0},"nativeAlerts":app.alerts.list.iter().take(1000).map(|(a,_)|json!({"id":a.id,"name":a.name,"symbol":a.symbol,"tf":a.tf,"enabled":a.active})).collect::<Vec<_>>(),"nativeEvents":native_events});
         let mut result = result;
+        result["chartContext"] = json!({"symbol":app.chart.symbol.id,"tf":app.chart.tf.label(),"bars":app.chart.bars.len(),"close":app.chart.bars.last().map(|b|b.close),"time":app.chart.bars.last().map(|b|b.time)});
+        result["language"] = json!(crate::i18n::current().code());
+        if let Some(applied) = sync_applied {
+            result["syncApplied"] = json!(applied);
+        }
+        if q["syncExport"].as_bool() == Some(true) {
+            result["syncSnapshot"] = json!(app.cloud_snapshot()?);
+        }
         result["surface"] = app.browser_surface();
         result["rail"] = json!(
             RAIL_TARGETS

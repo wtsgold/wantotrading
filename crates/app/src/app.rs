@@ -23,6 +23,8 @@ const RECENTS_KEY: &str = "recent_symbols";
 const RECENTS_MAX: usize = 40;
 
 pub struct App {
+    pub(crate) account: crate::account::Account,
+    pub(crate) browser_agent_rect: Option<egui::Rect>,
     pub store: Store,
     pub theme: ThemeState,
     pub updater: Updater,
@@ -165,6 +167,33 @@ impl App {
     /// Builds the app against any egui context (the real window, or a
     /// headless one in tests).
     pub(crate) fn with_context(ctx: &egui::Context, layout: Arrangement, mut store: Store, demo: bool) -> App {
+        let layout = store
+            .value("ui_preferences")
+            .and_then(|s| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&s).ok())
+            .and_then(|visual| {
+                let mut value = serde_json::to_value(&layout).ok()?;
+                for (key, v) in visual {
+                    if [
+                        "widget_w",
+                        "panel_h",
+                        "toolbar",
+                        "fav_toolbar",
+                        "fav_toolbar_vertical",
+                        "fav_toolbar_at",
+                        "fav_toolbar_collapsed",
+                        "magnet",
+                        "back_to_cursor",
+                        "lock_drawings",
+                        "hide_drawings",
+                    ]
+                    .contains(&key.as_str())
+                    {
+                        value[&key] = v;
+                    }
+                }
+                serde_json::from_value(value).ok()
+            })
+            .unwrap_or(layout);
         crate::favbar::seed_favorites(&mut store);
         let keys = crate::keys::Keymap::load(&store);
         crate::i18n::set(crate::i18n::Lang::saved(&store));
@@ -232,10 +261,13 @@ impl App {
         let indices = crate::indices::Indices::load(&store);
         let overview = crate::overview::Overview::load(&store);
         crate::format::load_numbers(store.value(crate::format::NUMBERS_KEY).as_deref());
+        let account = crate::account::Account::load(store.dir());
         let mut app = App {
             store,
             theme,
             app_lock: None,
+            account,
+            browser_agent_rect: None,
             updater: Updater::default(),
             last_tab: layout.tab.unwrap_or(Tab::Editor),
             layout,
@@ -1484,6 +1516,23 @@ impl App {
     }
 
     pub(crate) fn frame(&mut self, ui: &mut egui::Ui) {
+        self.account_tick();
+        self.browser_agent_rect = None;
+        if crate::browser_worker::guest() {
+            use crate::shell::Widget;
+            if self
+                .layout
+                .widget
+                .is_some_and(|w| !matches!(w, Widget::Watchlist | Widget::ObjectTree))
+            {
+                self.layout.widget = Some(Widget::Watchlist);
+                crate::browser_worker::require_login();
+            }
+            if self.layout.tab.is_some() {
+                self.layout.tab = None;
+                crate::browser_worker::require_login();
+            }
+        }
         self.world_monitor.begin_frame();
         self.osiris.begin_frame();
         self.tick_stock.begin_frame();
@@ -1582,6 +1631,7 @@ impl App {
         self.drawing_bar(&ctx);
         self.favorite_toolbar(&ctx);
         self.modal(&ctx);
+        self.account_windows(&ctx);
         if let Some((custom, mut c)) = self.still_colors {
             let t = self.t();
             egui::Area::new(egui::Id::new("still-colors"))

@@ -52,6 +52,18 @@ pub fn initialize() -> Result<(), String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e.to_string()),
     }
+    if std::env::var_os("OPENTERN_PYTHON").is_none()
+        && let Some(python) = crate::bundled::python()
+    {
+        // Called before threads start; the path is resolved relative to the
+        // extracted public bundle, not to the machine that built it.
+        unsafe { std::env::set_var("OPENTERN_PYTHON", python) };
+    }
+    if std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").is_none()
+        && let Some(folder) = crate::bundled::webview()
+    {
+        unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", folder) };
+    }
     Ok(())
 }
 

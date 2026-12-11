@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Independent loopback applications. The public-market worker has no workspace access.
+import {localeClient,localeResponse} from "../shared/locale.mjs";
 import {createServer,request} from 'node:http';
 import {createServer as portProbe} from 'node:net';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,cpSync,symlinkSync,readdirSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
@@ -12,8 +13,15 @@ import {createMarketClient} from './market-client.mjs';
 const equal=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const delay=ms=>new Promise(ok=>setTimeout(ok,ms));
 async function freePort(){const s=portProbe();await new Promise(ok=>s.listen(0,'127.0.0.1',ok));const p=s.address().port;await new Promise(ok=>s.close(ok));return p;}
-export async function startHost(config,{parentInput=process.stdin,handlerFactory}={}){
+export async function startHost(config,{parentInput=process.stdin,handlerFactory,diagnostic=()=>{}}={}){
  const {root,application,state}=config;mkdirSync(state,{recursive:true});process.chdir(root);
+ if(application==='tick-stock-panel'&&config.identity&&!config.staticDir){
+  const frontend=join(state,'frontend'),base=join(root,'frontend');mkdirSync(frontend,{recursive:true});
+  for(const name of ['dist','public','src']){const source=join(base,name),target=join(frontend,name);if(!existsSync(source))continue;if(!existsSync(target))cpSync(source,target,{recursive:true});else if(name==='src')for(const child of readdirSync(source)){if(!existsSync(join(target,child)))cpSync(join(source,child),join(target,child),{recursive:true});}}
+  for(const name of readdirSync(base))if(/\.(json|js|mjs|ts|html|css|yaml)$/.test(name)&&!existsSync(join(frontend,name)))cpSync(join(base,name),join(frontend,name));
+  const modules=join(base,'node_modules'),alias=join(frontend,'node_modules');if(existsSync(modules)&&!existsSync(alias))symlinkSync(modules,alias,process.platform==='win32'?'junction':'dir');config.staticDir=join(frontend,'dist');
+ }
+
  process.env.NEXT_TELEMETRY_DISABLED='1';process.env.PYTHONUTF8='1';
  const token=randomBytes(32).toString('hex'),cookieName='wanto_'+application.replaceAll('-','_');let app,child,dbClient,handle,localAccount;
  const market=createMarketClient(config.marketBinary||process.env.WANTO_MARKET_BINARY,join(state,'market-cache'));
@@ -53,6 +61,8 @@ export async function startHost(config,{parentInput=process.stdin,handlerFactory
    res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});
    return res.end('<!doctype html><html lang="zh"><meta charset="utf-8"><title>wantotrading · 数据源设置</title><body style="background:#101820;color:#e5edf3;font:15px system-ui;max-width:720px;margin:50px auto;padding:20px"><h1>wantotrading · 数据源</h1><p>可选密钥仅保留到本次程序退出。留空保留现有值；行情热力图无需这些密钥。</p><form method="post">'+fields.map(([key,label])=>'<label style="display:block;margin:24px 0">'+label+(process.env[key]?' · 已配置':' · 未配置')+'<input name="'+key+'" type="password" autocomplete="off" maxlength="4096" style="display:block;width:100%;padding:10px;margin-top:8px;background:#202b35;color:#fff;border:1px solid #46545f;border-radius:6px"><input type="checkbox" name="clear_'+key+'">清除本项</label>').join('')+'<button style="padding:10px 20px">应用</button></form><p>应用后返回页面刷新。数据源失败缓存最多保留一分钟。</p><a style="color:#92dac5" href="/dashboard">返回市场</a></body></html>');
   }
+  if(url.pathname==='/wanto-global-language.mjs'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(localeClient());}
+  localeResponse(req,res,application==='openstock'?'markets':'research');
   await handle(req,res);
  }catch{if(!res.headersSent)res.writeHead(502,{'content-type':'text/plain; charset=utf-8'});res.end('本地数据服务暂时不可用，请稍后重试。');}});
  // Bind before initializing Next so auth callbacks use this exact local origin.
@@ -62,7 +72,7 @@ export async function startHost(config,{parentInput=process.stdin,handlerFactory
  else if(application==='tick-stock-panel'){
   const backendPort=await freePort();
   child=spawn(config.python,[join(dirname(config.server),'tick-runner.py'),root,join(state,'data'),String(backendPort)],{windowsHide:true,stdio:['pipe','ignore','pipe'],env:{...process.env,DATA_DIR:join(state,'data'),STATIC_DIR:config.staticDir||process.env.STATIC_DIR,POLARS_MAX_THREADS:'2',NUMBA_NUM_THREADS:'2',UVICORN_PORT:String(backendPort),WANTO_MARKET_ORIGIN:origin,WANTO_MARKET_TOKEN:token}});
-  child.stderr.on('data',()=>{});let failed=false;child.on('error',()=>{failed=true;});
+  child.stderr.on('data',chunk=>diagnostic(chunk.toString('utf8')));let failed=false;child.on('error',()=>{failed=true;});
   let ready=false;for(let i=0;i<120;i++){if(failed||child.exitCode!==null)throw Error('Stock research backend could not start');try{const r=await fetch(`http://127.0.0.1:${backendPort}/health`,{signal:AbortSignal.timeout(500)});if(r.ok){ready=true;break;}}catch{}await delay(500);}if(!ready)throw Error('Stock research startup timed out');
   handle=(req,res)=>new Promise(resolve=>{const p=request({hostname:'127.0.0.1',port:backendPort,path:req.url,method:req.method,headers:req.headers},up=>{res.writeHead(up.statusCode,up.headers);up.pipe(res);up.once('end',resolve);});p.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end('研究数据服务暂时不可用');resolve();});req.pipe(p);res.once('close',()=>p.destroy());});
  }else if(application==='openstock'){
@@ -79,11 +89,16 @@ export async function startHost(config,{parentInput=process.stdin,handlerFactory
   }catch{await dbClient?.close();}await delay(300);}if(!ready)throw Error('Local database unavailable');
   process.env.MONGODB_URI=uri;process.env.BETTER_AUTH_SECRET=secrets.authSecret;process.env.BETTER_AUTH_URL=origin;process.env.NODE_ENV='production';
   // User-supplied provider keys are session-only; never copied into archives.
-  const next=require('next');app=next({dev:false,dir:root,hostname:'127.0.0.1',port:host.address().port});await app.prepare();handle=app.getRequestHandler();
+  // Production builds already contain the resolved Next configuration. Loading
+  // next.config.ts again invokes developer-only SWC cache/materialization rules
+  // and can fail on a recipient's isolated profile. Use the built configuration.
+  const buildConfig=join(root,'.next/required-server-files.json');let conf;
+  if(existsSync(buildConfig)){conf=JSON.parse(readFileSync(buildConfig,'utf8')).config;if(conf){conf.distDir='.next';conf.outputFileTracingRoot=root;if(conf.turbopack)conf.turbopack.root=root;process.env.__NEXT_PRIVATE_STANDALONE_CONFIG=JSON.stringify(conf);}}
+  const next=require('next');app=next({dev:false,dir:root,hostname:'127.0.0.1',port:host.address().port,...(conf?{conf}:{})});await app.prepare();handle=app.getRequestHandler();
  }else throw Error('Unknown application');
- }catch(error){host.closeAllConnections();host.close();await market.close();child?.stdin?.end();if(child&&child.exitCode===null)child.kill();throw error;}
+ }catch(error){host.closeAllConnections();host.close();await market.close();await Promise.resolve(app?.close()).catch(()=>{});if(dbClient){try{await dbClient.db('admin').command({shutdown:1,force:false});}catch{}await dbClient.close();}child?.stdin?.end();if(child&&child.exitCode===null)child.kill();throw error;}
  let closing=false;const close=async()=>{if(closing)return;closing=true;host.closeAllConnections();await new Promise(ok=>host.close(ok));await market.close();await app?.close();if(application==='openstock'&&dbClient){try{await dbClient.db('admin').command({shutdown:1,force:false});}catch{}await dbClient.close();}else child?.stdin?.end();if(child&&child.exitCode===null)await Promise.race([new Promise(ok=>child.once('exit',ok)),delay(10000)]);if(child&&child.exitCode===null)child.kill();};
  if(parentInput){parentInput.resume();parentInput.once('end',()=>close().finally(()=>process.exit(0)));}
  return {url:origin,token,close};
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){const emit=process.stdout.write.bind(process.stdout);process.stdout.write=process.stderr.write.bind(process.stderr);try{const config=JSON.parse(readFileSync(process.argv[2],'utf8'));const host=await startHost(config);emit(JSON.stringify({url:host.url,token:host.token})+'\n');}catch{process.stderr.write('wantotrading stock panel startup failed\n');process.exitCode=1;}}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){const emit=process.stdout.write.bind(process.stdout);process.stdout.write=process.stderr.write.bind(process.stderr);try{const config=JSON.parse(readFileSync(process.argv[2],'utf8'));const host=await startHost(config,{diagnostic:message=>process.stderr.write(message)});emit(JSON.stringify({url:host.url,token:host.token})+'\n');}catch{process.stderr.write('wantotrading stock panel startup failed\n');process.exitCode=1;}}

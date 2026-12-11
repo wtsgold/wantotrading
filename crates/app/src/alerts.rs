@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 #[path = "alert_delivery.rs"]
-mod delivery;
+pub(crate) mod delivery;
 pub(crate) use delivery::normalize_telegram_token;
 use delivery::{Delivery, DeliveryResult, deliverer};
 
@@ -235,6 +235,47 @@ pub fn now_ms() -> i64 {
 }
 
 impl Alerts {
+    pub(crate) fn cloud_log(&mut self, store: &mut opentern_core::Store, entries: Vec<(Fired, bool)>) {
+        for (f, read) in entries {
+            if let Ok(json) = serde_json::to_string(&f) {
+                if store.cloud_alert_log(f.id, f.alert_id, f.time, &json, read).is_err() {
+                    continue;
+                }
+                if let Some(old) = self.log.iter_mut().find(|old| old.id == f.id) {
+                    *old = f;
+                } else {
+                    self.log.push(f);
+                }
+            }
+        }
+        self.log.sort_by_key(|a| std::cmp::Reverse(a.time));
+        self.log.truncate(2000);
+        self.unread = store.unread_alert_log_ids().into_iter().collect();
+    }
+    pub(crate) fn reconcile_cloud(&mut self, store: &opentern_core::Store) {
+        let mut previous = std::mem::take(&mut self.list);
+        self.list = store
+            .alerts()
+            .into_iter()
+            .filter_map(|(id, json)| {
+                let mut alert: Alert = serde_json::from_str(&json).ok()?;
+                alert.id = id;
+                let watch = previous
+                    .iter()
+                    .position(|(a, _)| {
+                        a.id == id
+                            && a.symbol == alert.symbol
+                            && a.tf == alert.tf
+                            && a.condition == alert.condition
+                            && a.freq == alert.freq
+                            && a.active == alert.active
+                    })
+                    .map(|at| previous.swap_remove(at).1)
+                    .unwrap_or_default();
+                Some((alert, watch))
+            })
+            .collect();
+    }
     pub fn load(store: &opentern_core::Store, scripts: std::path::PathBuf) -> Alerts {
         let list = store
             .alerts()
@@ -888,6 +929,12 @@ impl App {
     /// chart answers for alerts on its symbol and studies; the watcher
     /// follows the rest (other symbols, studies no longer on the chart).
     pub(crate) fn poll_alerts(&mut self) {
+        if crate::browser_worker::guest() {
+            return;
+        }
+        if self.account.cloud_profile() && !crate::browser_worker::enabled() {
+            return;
+        }
         let off: Vec<Alert> = self
             .alerts
             .list
@@ -967,6 +1014,11 @@ impl App {
     /// The window is closing: alerts carry on in the background process
     /// if that's on and any is active.
     pub(crate) fn alerts_on_exit(&mut self) {
+        if self.account.cloud_profile() && !crate::browser_worker::enabled() {
+            self.alerts.flush(&mut self.store);
+            self.app_lock.take();
+            return;
+        }
         self.refresh_alert_context();
         self.alerts.flush(&mut self.store);
         let Some(lock) = self.app_lock.take() else { return };

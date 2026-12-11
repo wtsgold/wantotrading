@@ -12,3 +12,7 @@ CLAUDE.local.md
 **/runtime-private.json
 
 **/native-secrets.enc
+**/.account.json
+**/.account-current
+**/.sync-base.json
+**/.sync-conflict.json

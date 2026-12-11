@@ -51,6 +51,9 @@ pub struct AlertForm {
 impl App {
     /// Opens the alert dialog for a new alert on the chart (or to edit one).
     pub(crate) fn open_alert_dialog(&mut self, edit: Option<Alert>) {
+        if crate::browser_worker::require_login() {
+            return;
+        }
         let price = self.last_price(&self.chart.symbol.id).unwrap_or(0.0);
         let mut sources = vec![Source {
             label: msg!("Price: {}", self.chart.symbol.ticker()),

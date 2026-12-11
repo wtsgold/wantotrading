@@ -3013,6 +3013,9 @@ msgstr "Меню, диалоги и подсветка плавно появля
 msgid "Merge"
 msgstr "Объединить"
 
+msgid "Merge this computer's data on first sign-in (backed up first)"
+msgstr ""
+
 msgid "Message"
 msgstr "Сообщение"
 
@@ -4677,6 +4680,9 @@ msgstr "сент."
 msgid "September"
 msgstr "сентябрь"
 
+msgid "Server address"
+msgstr ""
+
 msgid "Session"
 msgstr "Сессия"
 
@@ -4795,8 +4801,14 @@ msgstr "Сторона"
 msgid "Sigma"
 msgstr "Сигма"
 
+msgid "Sign in"
+msgstr ""
+
 msgid "Sign in to {0}"
 msgstr "Войти в {0}"
+
+msgid "Sign out"
+msgstr ""
 
 msgid "Signal"
 msgstr "Сигнал"
@@ -5134,6 +5146,14 @@ msgstr "Водяной знак символа"
 
 msgid "Symbols"
 msgstr "Символы"
+
+#, message
+msgid "Sync conflict kept a local backup: {conflicts}"
+msgstr ""
+
+#, message
+msgid "Synced"
+msgstr ""
 
 msgid "System ({0})"
 msgstr "Система ({0})"
@@ -5806,6 +5826,9 @@ msgstr "Использовать шлюз"
 msgid "Use the indices"
 msgstr "Использовать индексы"
 
+msgid "Use the same account as the website"
+msgstr ""
+
 msgid "Use the screener"
 msgstr "Использовать скринер"
 
@@ -5945,6 +5968,9 @@ msgstr "Список: {0}"
 
 msgid "Watchlists"
 msgstr "Списки"
+
+msgid "Watchlists, indicators, alerts, drawings and settings sync every 5 seconds. The server monitors alerts."
+msgstr ""
 
 msgid "Webhook"
 msgstr "Вебхук"

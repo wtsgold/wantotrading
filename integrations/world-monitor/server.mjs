@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Local web host for the independently licensed World Monitor application.
 // The native Opentern host communicates with it through HTTP only.
+import {localeClient,localeResponse} from "../shared/locale.mjs";
 import { createServer, request as httpRequest } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, writeFileSync, realpathSync, statSync } from 'node:fs';
@@ -180,6 +181,8 @@ export async function startHost({root, state, port = 0, bindHost = '127.0.0.1', 
       }
       if (!['GET','HEAD'].includes(req.method)) return fail(res,405,'Method not allowed');
       if(url.pathname==='/opentern-panel-titles'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-cache'});return res.end(req.method==='HEAD'?'':panelTitles);}
+      if(url.pathname==='/wanto-global-language.mjs'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(localeClient());}
+      localeResponse(req,res,'world');
       const addons = {'/opentern-addon.mjs':'addon.mjs','/opentern-addon.css':'addon.css','/opentern-markets.mjs':'market-panels.mjs','/opentern-ships.mjs':'map-ships.mjs','/opentern-ui.mjs':'ui.mjs','/opentern-news-filter.mjs':'market-news.mjs','/opentern-panel-titles.mjs':'panel-titles.mjs','/opentern-read-state.mjs':'read-state.mjs'};
       if (addons[url.pathname]) {
         const file=join(dirname(fileURLToPath(import.meta.url)),addons[url.pathname]);

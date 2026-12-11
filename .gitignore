@@ -28,3 +28,7 @@ fed-funds-plan.md
 /opensource-help/
 
 **/native-secrets.enc
+**/.account.json
+**/.account-current
+**/.sync-base.json
+**/.sync-conflict.json

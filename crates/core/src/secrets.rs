@@ -3,6 +3,45 @@
 //! use an account-specific encrypted file with a separately supplied key.
 
 const SERVICE: &str = "opentern";
+static DESKTOP_ACCOUNT: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+pub fn desktop_account(id: Option<&str>) {
+    if let Ok(mut current) = DESKTOP_ACCOUNT.write() {
+        *current = id
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(str::to_owned);
+    }
+}
+fn service() -> String {
+    DESKTOP_ACCOUNT
+        .read()
+        .ok()
+        .and_then(|id| id.clone())
+        .map_or_else(|| SERVICE.into(), |id| format!("{SERVICE}:{id}"))
+}
+pub fn account_token(id: &str) -> Option<String> {
+    if hosted() {
+        return None;
+    }
+    keyring::Entry::new("wantotrading-accounts", id)
+        .ok()?
+        .get_password()
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+pub fn save_account_token(id: &str, token: &str) -> Result<(), String> {
+    if hosted() {
+        return Err("Desktop account storage is not available in a hosted worker".into());
+    }
+    let entry = keyring::Entry::new("wantotrading-accounts", id).map_err(|e| e.to_string())?;
+    if token.is_empty() {
+        match entry.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    } else {
+        entry.set_password(token).map_err(|e| e.to_string())
+    }
+}
 static FILE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 // A hosted worker has no host OS keychain. The gateway supplies a distinct key
@@ -89,11 +128,14 @@ fn write_at(
 
 /// A stored secret, if there is one (and the keychain is reachable).
 pub fn get(key: &str) -> Option<String> {
+    if std::env::var("WANTO_BROWSER_GUEST").as_deref() == Ok("1") {
+        return None;
+    }
     if hosted() {
         let _lock = FILE_LOCK.lock().ok()?;
         return read_sealed().ok()?.remove(key).filter(|s| !s.is_empty());
     }
-    keyring::Entry::new(SERVICE, key)
+    keyring::Entry::new(&service(), key)
         .and_then(|e| e.get_password())
         .ok()
         .filter(|s| !s.is_empty())
@@ -101,6 +143,9 @@ pub fn get(key: &str) -> Option<String> {
 
 /// Stores (or, with an empty value, removes) a secret.
 pub fn set(key: &str, value: &str) -> Result<(), String> {
+    if std::env::var("WANTO_BROWSER_GUEST").as_deref() == Ok("1") {
+        return Err("Sign in to configure account credentials".into());
+    }
     if hosted() {
         let _lock = FILE_LOCK
             .lock()
@@ -116,7 +161,7 @@ pub fn set(key: &str, value: &str) -> Result<(), String> {
         }
         return write_sealed(&values);
     }
-    let e = keyring::Entry::new(SERVICE, key).map_err(|e| e.to_string())?;
+    let e = keyring::Entry::new(&service(), key).map_err(|e| e.to_string())?;
     if value.is_empty() {
         match e.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),

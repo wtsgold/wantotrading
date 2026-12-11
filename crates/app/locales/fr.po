@@ -3013,6 +3013,9 @@ msgstr "Les menus, les boîtes de dialogue et les survols apparaissent et dispar
 msgid "Merge"
 msgstr "Fusionner"
 
+msgid "Merge this computer's data on first sign-in (backed up first)"
+msgstr ""
+
 msgid "Message"
 msgstr "Message"
 
@@ -4677,6 +4680,9 @@ msgstr "sept."
 msgid "September"
 msgstr "septembre"
 
+msgid "Server address"
+msgstr ""
+
 msgid "Session"
 msgstr "Séance"
 
@@ -4795,8 +4801,14 @@ msgstr "Côté"
 msgid "Sigma"
 msgstr "Sigma"
 
+msgid "Sign in"
+msgstr ""
+
 msgid "Sign in to {0}"
 msgstr "Se connecter à {0}"
+
+msgid "Sign out"
+msgstr ""
 
 msgid "Signal"
 msgstr "Signal"
@@ -5134,6 +5146,14 @@ msgstr "Filigrane du symbole"
 
 msgid "Symbols"
 msgstr "Symboles"
+
+#, message
+msgid "Sync conflict kept a local backup: {conflicts}"
+msgstr ""
+
+#, message
+msgid "Synced"
+msgstr ""
 
 msgid "System ({0})"
 msgstr "Système ({0})"
@@ -5806,6 +5826,9 @@ msgstr "Utiliser la passerelle"
 msgid "Use the indices"
 msgstr "Utiliser les indices"
 
+msgid "Use the same account as the website"
+msgstr ""
+
 msgid "Use the screener"
 msgstr "Utiliser le filtre de valeurs"
 
@@ -5945,6 +5968,9 @@ msgstr "Liste : {0}"
 
 msgid "Watchlists"
 msgstr "Listes"
+
+msgid "Watchlists, indicators, alerts, drawings and settings sync every 5 seconds. The server monitors alerts."
+msgstr ""
 
 msgid "Webhook"
 msgstr "Webhook"

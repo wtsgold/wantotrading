@@ -1051,6 +1051,282 @@ pub fn apply(dir: &Path, file: &Path, items: &[Item], mode: Mode) -> Result<()> 
 
 // -------------------------------------------------------------------- staging
 
+/// Account sync is a bounded, credential-free view of the portable workspace.
+/// Device paths, caches, provider credentials and agent login state never travel.
+pub type CloudData = BTreeMap<String, serde_json::Value>;
+const CLOUD_ITEMS: [Item; 7] = [
+    Item::Watchlists,
+    Item::Layouts,
+    Item::Drawings,
+    Item::Templates,
+    Item::Favorites,
+    Item::Alerts,
+    Item::Scripts,
+];
+pub fn cloud_setting(key: &str) -> bool {
+    matches!(
+        key,
+        "theme"
+            | "font"
+            | "check_updates"
+            | "language"
+            | "display_timezone"
+            | "numbers"
+            | "intervals"
+            | "shortcuts"
+            | "symbol_logos"
+            | "alerts_background"
+            | "ui_preferences"
+            | "telegram_chat_id"
+    ) || key.starts_with("symbol_indicators:")
+        || key.starts_with("strategy_props:")
+}
+pub fn cloud_snapshot(dir: &Path) -> Result<CloudData> {
+    let conn = crate::db::open(dir)?;
+    let mut out = CloudData::new();
+    for item in CLOUD_ITEMS {
+        if item == Item::Alerts {
+            let mut query = conn.prepare("SELECT id,json FROM alerts ORDER BY id")?;
+            let mut rows = Vec::new();
+            for row in query.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+                let (id, json) = row?;
+                if let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&json) {
+                    value["id"] = id.into();
+                    if let Some(object) = value.as_object_mut() {
+                        object.remove("fired");
+                        object.remove("last_fired");
+                    }
+                    rows.push(value);
+                }
+            }
+            out.insert("alerts".into(), serde_json::json!({"rows":rows}));
+        } else if item != Item::Scripts {
+            let mut value: serde_json::Value = serde_json::from_str(&gather(&conn, dir, item)?.0)?;
+            // Saving an unchanged layout updates the local recency timestamp.
+            // It is not a user edit and must not invalidate an in-flight sync.
+            if item == Item::Layouts
+                && let Some(rows) = value["rows"].as_array_mut()
+            {
+                for row in rows {
+                    row["updated"] = 0.into();
+                }
+            }
+            out.insert(item.key().into(), value);
+        }
+    }
+    let root = scripts_dir(&conn, dir)?;
+    let mut files = BTreeMap::new();
+    for path in script_files(&root).into_iter().take(200) {
+        let file = root.join(&path);
+        if std::fs::metadata(&file).is_ok_and(|m| m.len() <= 262144)
+            && let Ok(text) = std::fs::read_to_string(file)
+        {
+            files.insert(path, text);
+        }
+    }
+    out.insert("scripts".into(), serde_json::to_value(files)?);
+    let mut settings = BTreeMap::new();
+    let mut query = conn.prepare("SELECT key,value FROM settings ORDER BY key")?;
+    for row in query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (key, value) = row?;
+        if cloud_setting(&key) {
+            settings.insert(key, value);
+        }
+    }
+    out.insert("settings".into(), serde_json::to_value(settings)?);
+    if serde_json::to_vec(&out)?.len() > 4 * 1024 * 1024 {
+        return Err(Error::Msg("Account workspace exceeds the 4 MB sync limit".into()));
+    }
+    Ok(out)
+}
+/// Apply only the categories changed remotely. The caller refreshes its in-memory
+/// views afterwards; this must run on the application thread between frames.
+pub fn cloud_apply(dir: &Path, data: &CloudData, changed: &[String]) -> Result<()> {
+    if serde_json::to_vec(data)?.len() > 4 * 1024 * 1024 {
+        return Err(Error::Msg("Account workspace exceeds the sync limit".into()));
+    }
+    let mut conn = crate::db::open(dir)?;
+    let root = scripts_dir(&conn, dir)?;
+    let files: BTreeMap<String, String> = if changed.iter().any(|s| s == "scripts") {
+        serde_json::from_value(data.get("scripts").cloned().unwrap_or_else(|| serde_json::json!({})))?
+    } else {
+        BTreeMap::new()
+    };
+    if files.len() > 200
+        || files
+            .iter()
+            .any(|(p, s)| !stays_inside(p) || !is_script(p) || s.len() > 262144)
+    {
+        return Err(Error::Msg("Invalid account indicator files".into()));
+    }
+    let scripts: Vec<_> = files.into_iter().map(|(p, s)| (p, s.into_bytes())).collect();
+    let tx = conn.transaction()?;
+    for item in CLOUD_ITEMS {
+        let key = item.key();
+        if !changed.iter().any(|s| s == key) || item == Item::Scripts {
+            continue;
+        }
+        let Some(value) = data.get(key) else {
+            continue;
+        };
+        if item == Item::Alerts {
+            let rows = value["rows"]
+                .as_array()
+                .ok_or_else(|| Error::Msg("Invalid account alerts".into()))?;
+            if rows.len() > 1000 {
+                return Err(Error::Msg("Too many account alerts".into()));
+            }
+            let mut ids = HashSet::new();
+            for row in rows {
+                let id = row["id"]
+                    .as_i64()
+                    .filter(|n| *n > 0 && *n < 9_007_199_254_740_992)
+                    .ok_or_else(|| Error::Msg("Invalid account alert id".into()))?;
+                if !ids.insert(id) {
+                    return Err(Error::Msg("Duplicate account alert id".into()));
+                }
+                let mut row = row.clone();
+                let previous: Option<String> = tx
+                    .query_row("SELECT json FROM alerts WHERE id=?1", params![id], |r| r.get(0))
+                    .optional()?;
+                let prior = previous.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                row["fired"] = prior.as_ref().and_then(|v| v.get("fired")).cloned().unwrap_or(0.into());
+                row["last_fired"] = prior
+                    .as_ref()
+                    .and_then(|v| v.get("last_fired"))
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                tx.execute(
+                    "INSERT INTO alerts(id,json) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET json=excluded.json",
+                    params![id, serde_json::to_string(&row)?],
+                )?;
+            }
+            let stored: Vec<i64> = tx
+                .prepare("SELECT id FROM alerts")?
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            for id in stored {
+                if !ids.contains(&id) {
+                    tx.execute("DELETE FROM alerts WHERE id=?1", params![id])?;
+                }
+            }
+        } else {
+            apply_item(&tx, item, &serde_json::to_string(value)?, Mode::Replace)?;
+        }
+    }
+    if changed.iter().any(|s| s == "settings")
+        && let Some(settings) = data.get("settings")
+    {
+        let settings: BTreeMap<String, String> = serde_json::from_value(settings.clone())?;
+        if settings.len() > 2000 || settings.keys().any(|k| !cloud_setting(k)) {
+            return Err(Error::Msg("Invalid account setting".into()));
+        }
+        let stored: Vec<String> = tx
+            .prepare("SELECT key FROM settings")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for key in stored {
+            if cloud_setting(&key) && !settings.contains_key(&key) {
+                tx.execute("DELETE FROM settings WHERE key=?1", params![key])?;
+            }
+        }
+        for (key, value) in settings {
+            if value.len() > 262144 {
+                return Err(Error::Msg("Account setting is too large".into()));
+            }
+            upsert_setting(&tx, &key, &value)?;
+        }
+    }
+    if changed.iter().any(|s| s == "scripts") {
+        hold_python(&tx, &scripts)?;
+    }
+    tx.commit()?;
+    if changed.iter().any(|s| s == "scripts") && !apply_scripts(&root, scripts, Mode::Replace)?.is_empty() {
+        return Err(Error::Msg("Some account scripts could not be saved".into()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod cloud_tests {
+    use super::*;
+    #[test]
+    fn account_snapshot_moves_portable_data_and_holds_python_without_credentials_or_paths() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let mut store = crate::Store::open(a.path()).unwrap();
+        store.save_watchlists(&[(1, "自己的自选".into(), "[]".into())]).unwrap();
+        store.set_value("language", "zh-Hans").unwrap();
+        store
+            .set_value("openai_api_key", "synthetic-private-do-not-copy")
+            .unwrap();
+        let root = a.path().join("scripts");
+        std::fs::create_dir_all(root.join("指标")).unwrap();
+        std::fs::write(
+            root.join("指标/测试.pine"),
+            "//@version=6\nindicator(\"顶底\")\nplot(close)",
+        )
+        .unwrap();
+        std::fs::write(root.join("held.py"), "raise RuntimeError('do not run')").unwrap();
+        let data = cloud_snapshot(a.path()).unwrap();
+        store.save_layout(1, "Main", "{}").unwrap();
+        let first = cloud_snapshot(a.path()).unwrap();
+        crate::db::open(a.path())
+            .unwrap()
+            .execute("UPDATE layouts SET updated=12345", [])
+            .unwrap();
+        assert_eq!(first, cloud_snapshot(a.path()).unwrap());
+        let text = serde_json::to_string(&data).unwrap();
+        assert!(!text.contains("synthetic-private-do-not-copy"));
+        assert!(!text.contains(&a.path().to_string_lossy().to_string()));
+        cloud_apply(b.path(), &data, &data.keys().cloned().collect::<Vec<_>>()).unwrap();
+        let restored = crate::Store::open(b.path()).unwrap();
+        assert_eq!(restored.watchlists()[0].name, "自己的自选");
+        assert_eq!(restored.value("language").as_deref(), Some("zh-Hans"));
+        assert!(
+            restored
+                .value(PYTHON_HELD_KEY)
+                .unwrap()
+                .contains(&script_hash(b"raise RuntimeError('do not run')"))
+        );
+        assert!(b.path().join("scripts/指标/测试.pine").is_file());
+        cloud_apply(
+            b.path(),
+            &BTreeMap::from([("settings".into(), serde_json::json!({}))]),
+            &["settings".into()],
+        )
+        .unwrap();
+        assert!(crate::Store::open(b.path()).unwrap().value("language").is_none());
+        let mut bad = CloudData::new();
+        bad.insert("scripts".into(), serde_json::json!({"../escape.py":"no"}));
+        assert!(cloud_apply(b.path(), &bad, &["scripts".into()]).is_err());
+        bad.clear();
+        bad.insert("settings".into(), serde_json::json!({"scripts_dir":"/private/other"}));
+        assert!(cloud_apply(b.path(), &bad, &["settings".into()]).is_err());
+    }
+    #[test]
+    fn account_alert_updates_preserve_delivery_cursors_and_read_state_is_monotonic() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = crate::Store::open(dir.path()).unwrap();
+        store
+            .save_alert(7, r#"{"id":7,"fired":4,"last_fired":123,"active":true}"#)
+            .unwrap();
+        let data = CloudData::from([(
+            "alerts".into(),
+            serde_json::json!({"rows":[{"id":7,"active":false,"name":"changed"}]}),
+        )]);
+        cloud_apply(dir.path(), &data, &["alerts".into()]).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&store.alerts()[0].1).unwrap();
+        assert_eq!(value["fired"], 4);
+        assert_eq!(value["last_fired"], 123);
+        assert_eq!(value["active"], false);
+        store.cloud_alert_log(1, 7, 100, "{}", false).unwrap();
+        store.cloud_alert_log(1, 7, 100, "{}", true).unwrap();
+        store.cloud_alert_log(1, 7, 100, "{}", false).unwrap();
+        assert!(store.unread_alert_log_ids().is_empty());
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Staged {
     items: Vec<Item>,

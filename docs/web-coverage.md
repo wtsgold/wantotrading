@@ -1,6 +1,11 @@
 # Browser workspace coverage
 
-The unified account is the authority for every browser route, native computation
+Guest chart/drawing routes use a separate expiring workspace. Personal browser
+routes, native computation and integrated applications use the unified account.
+The PC uses the same account for portable workspace sync; see
+[account sync and guest behavior](account-sync.md).
+
+The unified account is the authority for personal browser routes, native computation
 and integrated application. A module's internal account is a private implementation
 detail, created for the verified identity; there is no second user-facing login.
 Ordinary users cannot access administration. Disabled users and revoked sessions

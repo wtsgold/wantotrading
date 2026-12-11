@@ -7,9 +7,12 @@ param(
     [string]$CargoRunner = '',
     [string]$PythonExecutable = 'python',
     [string]$OutputDirectory = '',
-    [string]$BinaryPath = ''
+    [string]$BinaryPath = '',
+    [switch]$Complete,
+    [string]$BundleConfiguration = ''
 )
 $ErrorActionPreference = 'Stop'
+if ($Complete -and !$Local) { throw 'Complete runtime bundling currently supports the local Windows x64 build. Use -Local -Complete.' }
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $root
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'dist' }
@@ -60,6 +63,12 @@ if ($Local) {
         '-C', 'opt-level=2', '-C', 'debuginfo=0', '-C', 'debug-assertions=no', '-C', 'strip=debuginfo')
     if (!$BinaryPath) { $BinaryPath = Join-Path $targetDir 'debug/opentern.exe' }
     Invoke-Package $BinaryPath (Join-Path $OutputDirectory 'wantotrading-windows-x64.zip') $true
+    if ($Complete) {
+        if (!$BundleConfiguration -or !(Test-Path -LiteralPath $BundleConfiguration)) { throw 'Complete packaging requires a machine-local BundleConfiguration JSON with prepared public modules and runtime paths.' }
+        $stage = Join-Path $OutputDirectory ('complete-stage-' + [Guid]::NewGuid().ToString('N'))
+        & $PythonExecutable (Join-Path $PSScriptRoot 'package-complete-windows.py') --base (Join-Path $OutputDirectory 'wantotrading-windows-x64.zip') --config $BundleConfiguration --stage $stage --output (Join-Path $OutputDirectory 'wantotrading-complete-windows-x64.zip')
+        if ($LASTEXITCODE -ne 0) { throw 'Complete distribution verification failed' }
+    }
     exit 0
 }
 $Version = $Version.TrimStart('v')

@@ -8,8 +8,10 @@ the desktop integration's auto-login account or its private database.
 The browser now offers both the original complete egui trading workspace and
 browser-native charts, a private Pine folder/editor, all 102 built-ins, native
 strategy reports, multi-timeframe closed-bar scans, persistent alerts/messages
-and the four complete integrated applications. Every entry is gated by the same
-verified account. Integrated pages are retained when switching sections.
+and the four complete integrated applications. The chart and drawing homepage
+works for guests; personal features use the same verified account. Integrated
+pages are retained when switching sections. The PC client uses this same account
+for portable workspace sync; see [account and device sync](../docs/account-sync.md).
 See [coverage and verification](../docs/web-coverage.md) for exact boundaries.
 
 After login, the original desktop trading shell fills the browser viewport. Its
