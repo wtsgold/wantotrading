@@ -9,7 +9,21 @@ fn member(root: &Path, value: &Value) -> Option<PathBuf> {
         return None;
     }
     let path = root.join(path).canonicalize().ok()?;
-    path.starts_with(root.canonicalize().ok()?).then_some(path)
+    if !path.starts_with(root.canonicalize().ok()?) {
+        return None;
+    }
+    // Rust canonicalize adds a Win32 namespace prefix. Node's file-URL loader
+    // and embedded browser paths need the ordinary absolute spelling instead.
+    #[cfg(windows)]
+    let path = {
+        let value = path.to_str()?;
+        if let Some(unc) = value.strip_prefix(r"\\?\UNC\") {
+            PathBuf::from(format!(r"\\{unc}"))
+        } else {
+            PathBuf::from(value.strip_prefix(r"\\?\").unwrap_or(value))
+        }
+    };
+    Some(path)
 }
 
 pub(crate) fn dashboard(dir: &Path, folder: &str, identity: Option<Value>) -> Option<PathBuf> {
@@ -114,7 +128,10 @@ mod tests {
         let data = temp.join("private workspace");
         let folder = prepare(&root, &data, "world-monitor", None).unwrap();
         let runtime: Value = serde_json::from_slice(&std::fs::read(folder.join("runtime.json")).unwrap()).unwrap();
-        assert_eq!(runtime["root"], json!(root.join("public").canonicalize().unwrap()));
+        assert_eq!(
+            Path::new(runtime["root"].as_str().unwrap()).canonicalize().unwrap(),
+            root.join("public").canonicalize().unwrap()
+        );
         std::fs::write(folder.join("private-settings"), "keep").unwrap();
         prepare(&root, &data, "world-monitor", None).unwrap();
         assert_eq!(
