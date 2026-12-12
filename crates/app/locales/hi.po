@@ -931,6 +931,9 @@ msgstr "अपडेट जाँचें"
 msgid "Check for updates when wantotrading starts"
 msgstr "wantotrading शुरू होने पर अपडेट जाँचें"
 
+msgid "Check module updates"
+msgstr ""
+
 #, message
 msgid "Check {0}"
 msgstr "{0} जाँचें"
@@ -1168,6 +1171,9 @@ msgstr ""
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "अभी अपडेट नहीं जाँच सके। बाद में कोशिश करें।"
 
+msgid "Couldn't check module updates. Try again later."
+msgstr ""
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "जाँच नहीं हो सकी। इंटरनेट कनेक्शन देखें।"
 
@@ -1202,6 +1208,9 @@ msgstr "आपका डेटा तैयार नहीं हो सका:
 
 msgid "Couldn't import"
 msgstr "आयात नहीं हो सका"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr ""
 
 msgid "Couldn't make a code on this computer."
 msgstr "इस कंप्यूटर पर कोड नहीं बन सका।"
@@ -1256,6 +1265,9 @@ msgstr "चैट आईडी नहीं सहेजी जा सकी: {e
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "ईमेल सेटिंग्स नहीं सहेजी जा सकीं: {e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr ""
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "अंतर"
 msgid "Directional Movement Index"
 msgstr "दिशात्मक गति सूचकांक"
 
+msgid "Disk space: {size} MB"
+msgstr ""
+
 msgid "Display cumulative volume"
 msgstr "संचयी वॉल्यूम दिखाएँ"
 
@@ -1571,11 +1586,20 @@ msgstr "गिरावट का ट्रेंड"
 msgid "Down volume"
 msgstr "गिरावट वॉल्यूम"
 
+msgid "Download and open"
+msgstr ""
+
 msgid "Download image"
 msgstr "चित्र डाउनलोड करें"
 
 msgid "Download {0}"
 msgstr "{0} डाउनलोड करें"
+
+msgid "Download: {size} MB"
+msgstr ""
+
+msgid "Downloading module…"
+msgstr ""
 
 msgid "Downloading {0}"
 msgstr "{0} डाउनलोड हो रहा है"
@@ -2093,6 +2117,9 @@ msgstr "ज्यामितीय आकृतियाँ"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "GitHub से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
 
+msgid "Global dashboard"
+msgstr ""
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail, Outlook और अधिकतर सेवाओं में ऐप पासवर्ड चाहिए: अपने खाते की सुरक्षा सेटिंग्स में बनाएँ।"
 
@@ -2359,8 +2386,20 @@ msgstr "इनपुट"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "World Monitor इंस्टॉल करें या उसका स्थानीय इंस्टॉलेशन फ़ोल्डर चुनें।"
 
+msgid "Install this workspace"
+msgstr ""
+
 msgid "Install {0}"
 msgstr "{0} इंस्टॉल करें"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr ""
+
+msgid "Installed: {version}"
+msgstr ""
+
+msgid "Installing module and system components…"
+msgstr ""
 
 msgid "Installing {0}"
 msgstr "{0} इंस्टॉल हो रहा है"
@@ -3052,6 +3091,15 @@ msgstr "मिनट"
 msgid "Model"
 msgstr "मॉडल"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr ""
+
+msgid "Module updates"
+msgstr ""
+
+msgid "Module updates available"
+msgstr ""
+
 msgid "Momentum"
 msgstr "मोमेंटम"
 
@@ -3331,6 +3379,9 @@ msgstr "इस सिंबल का दैनिक इतिहास नह�
 msgid "No data for {text}."
 msgstr "{text} का डेटा उपलब्ध नहीं है।"
 
+msgid "No downloaded modules yet."
+msgstr ""
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr ""
@@ -3588,6 +3639,9 @@ msgstr "स्थानीय नेटवर्क सेटिंग्स ख
 
 msgid "Open P&L"
 msgstr "खुला लाभ-हानि"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr ""
 
 msgid "Open chart"
 msgstr "चार्ट खोलें"
@@ -5454,6 +5508,9 @@ msgstr "स्टॉप-लॉस प्रवेश भाव से {0} हो
 msgid "The strategy isn't on the chart any more."
 msgstr "स्ट्रैटेजी अब चार्ट पर नहीं है।"
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr ""
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "टेक-प्रॉफ़िट प्रवेश भाव से {0} होना चाहिए।"
@@ -5509,6 +5566,12 @@ msgstr "संकेतक में जाँचने के सिग्न�
 
 msgid "This is a library: import it from another script."
 msgstr "यह लाइब्रेरी है: दूसरी स्क्रिप्ट से आयात करें।"
+
+msgid "This module download is not published yet. Please try again later."
+msgstr ""
+
+msgid "This module runs on your computer."
+msgstr ""
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "यह स्ट्रैटेजी दूसरे सिंबल के लिए कंपाइल नहीं हो सकती।"
@@ -5704,6 +5767,9 @@ msgstr "पूर्ववत करें"
 msgid "Union Budget session"
 msgstr "केंद्रीय बजट सत्र"
 
+msgid "Unpacking module…"
+msgstr ""
+
 msgid "Unrealized"
 msgstr "अप्राप्त"
 
@@ -5752,6 +5818,9 @@ msgstr "अपडेट"
 
 msgid "Updates that don't get stuck"
 msgstr "अपडेट जो अटकते नहीं"
+
+msgid "Upgrade module"
+msgstr ""
 
 msgid "Upper"
 msgstr "ऊपरी"
@@ -5884,6 +5953,9 @@ msgstr "वैल्यू एरिया वॉल्यूम %"
 msgid "Values"
 msgstr "मान"
 
+msgid "Verifying download…"
+msgstr ""
+
 msgid "Vert grid lines"
 msgstr "लंबवत ग्रिड"
 
@@ -5943,6 +6015,9 @@ msgstr "WMA लंबाई"
 
 msgid "Waiting for Windows"
 msgstr "Windows की प्रतीक्षा"
+
+msgid "Waiting for another module installation…"
+msgstr ""
 
 msgid "Waiting for the other device"
 msgstr "दूसरे डिवाइस की प्रतीक्षा"
@@ -6540,6 +6615,9 @@ msgstr "{dir} में {0} पहले से है।"
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "{dir} खाली नहीं है: पहले उसकी सामग्री ले जाएँ या हटाएँ।"
+
+msgid "{done} / {total} MB"
+msgstr ""
 
 #, message
 msgid "{done} of {0} done…"

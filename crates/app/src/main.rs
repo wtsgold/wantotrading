@@ -43,6 +43,7 @@ mod layouts;
 mod logos;
 mod logos_bundled;
 mod market_scan;
+mod module_install;
 mod motion;
 mod multi;
 mod notes;
@@ -137,6 +138,13 @@ fn main() -> eframe::Result<()> {
             }
             return Ok(());
         }
+        if std::env::args().nth(1).as_deref() == Some("--verify-module-install") {
+            if let Err(error) = module_install::verify(&std::env::args().collect::<Vec<_>>()) {
+                eprintln!("Module verification: {error}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         if std::env::args().nth(1).as_deref() == Some("--verify-world-monitor") {
             let folder = std::env::args().nth(2).expect("World Monitor installation folder");
             let report = std::env::args().nth(3).expect("report path");
@@ -202,6 +210,16 @@ fn main() -> eframe::Result<()> {
                 return Ok(());
             }
             "--data-dir" => data_dir = args.next().map(PathBuf::from),
+            "--module-qa" => {
+                let result = args
+                    .next()
+                    .ok_or_else(|| "Missing module QA configuration".to_string())
+                    .and_then(|p| module_install::configure_qa(std::path::Path::new(&p)));
+                if let Err(error) = result {
+                    eprintln!("Module QA: {error}");
+                    std::process::exit(2);
+                }
+            }
             "--demo" => demo = true,
             "--daemon" => daemon = true,
             other => {
@@ -224,6 +242,7 @@ fn main() -> eframe::Result<()> {
     }
     let separate = data_dir.is_some();
     let dir = data_dir.unwrap_or_else(opentern_core::data_dir);
+    module_install::set_cache_root(&dir);
     let dir = if daemon { dir } else { account::startup_dir(&dir) };
     diag::init(&dir);
     if daemon {

@@ -879,6 +879,8 @@ impl App {
             }
         });
         ui.add_space(10.0);
+        self.module_updates_panel(ui, t);
+        ui.add_space(10.0);
         let mut on = self.store.settings().check_updates;
         if crate::widgets::checkbox(ui, &mut on, tr("Check for updates when wantotrading starts")).changed() {
             let s = opentern_core::store::Settings {

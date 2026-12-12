@@ -92,10 +92,19 @@ impl Updater {
 
     /// The once-per-launch background check.
     pub fn launch_check(&mut self, ctx: &egui::Context, enabled: bool) {
-        if self.launch_done || crate::app::headless() {
+        if crate::app::headless() {
             return;
         }
         let now = ctx.input(|i| i.time);
+        if self.launch_done {
+            if enabled
+                && now - self.started >= 43200.0
+                && matches!(self.phase, Phase::Idle | Phase::UpToDate | Phase::Failed(_))
+            {
+                self.check(ctx, false);
+            }
+            return;
+        }
         if now < LAUNCH_DELAY {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(LAUNCH_DELAY - now + 0.05));
             return;

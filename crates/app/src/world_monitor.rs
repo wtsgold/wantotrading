@@ -27,6 +27,15 @@ struct Installation {
 fn default_entry_marker() -> PathBuf {
     "dist/dashboard.html".into()
 }
+fn installed_runtime(dir: &Path) -> bool {
+    std::fs::read(dir.join("runtime.json"))
+        .ok()
+        .filter(|b| b.len() < 65536)
+        .and_then(|b| serde_json::from_slice::<Installation>(&b).ok())
+        .is_some_and(|i| {
+            i.schema == 1 && i.node.is_file() && i.server.is_file() && i.root.join(i.entry_marker).is_file()
+        })
+}
 
 #[derive(Clone, Copy)]
 pub(crate) enum Dashboard {
@@ -213,6 +222,9 @@ fn start(dir: &Path, ctx: egui::Context) -> Result<Runtime, String> {
 
 #[derive(Default)]
 pub struct Monitor {
+    install: Option<crate::module_install::Job>,
+    install_error: Option<String>,
+    resume_after: Option<Instant>,
     navigation: Arc<Mutex<Option<MarketNavigation>>>,
     rect: Option<egui::Rect>,
     loaded: bool,
@@ -427,6 +439,14 @@ impl App {
             m.loaded = true;
         }
         self.dashboard_mut(kind).rect = Some(ui.available_rect_before_wrap());
+        if crate::module_install::supported()
+            && (self.dashboard(kind).install.is_some()
+                || !installed_runtime(&self.dashboard_folder(kind))
+                || crate::module_install::needs_webview())
+        {
+            self.module_install_page(ui, t, kind);
+            return;
+        }
         ui.vertical_centered(|ui| {
             ui.add_space(30.0);
             if let Some(e) = &self.dashboard(kind).error {
@@ -461,6 +481,147 @@ impl App {
         self.sync_dashboard(frame, Dashboard::TickStock);
         self.sync_dashboard(frame, Dashboard::OpenStock);
     }
+    pub(crate) fn poll_module_installs(&mut self) {
+        for kind in [
+            Dashboard::WorldMonitor,
+            Dashboard::Osiris,
+            Dashboard::TickStock,
+            Dashboard::OpenStock,
+        ] {
+            if let Some(result) = self.dashboard(kind).install.as_ref().and_then(|job| job.finish()) {
+                let m = self.dashboard_mut(kind);
+                m.install = None;
+                match result {
+                    Ok(()) => {
+                        m.install_error = None;
+                        m.reset();
+                    }
+                    Err(error) => m.install_error = Some(crate::module_install::error_message(&error)),
+                }
+                self.module_updates.invalidate();
+            }
+        }
+    }
+    pub(crate) fn module_updates_panel(&mut self, ui: &mut egui::Ui, t: &Theme) {
+        if !crate::module_install::supported() || crate::browser_worker::enabled() {
+            return;
+        }
+        crate::dialogs::section(ui, t, tr("Module updates"));
+        if w::secondary(
+            ui,
+            if self.module_updates.checking() {
+                tr("Checking")
+            } else {
+                tr("Check module updates")
+            },
+        )
+        .clicked()
+        {
+            self.module_updates.check(ui.ctx());
+        }
+        if self.module_updates.error {
+            ui.colored_label(t.text2, tr("Couldn't check module updates. Try again later."));
+        }
+        let mut any = false;
+        for (kind, label) in [
+            (Dashboard::WorldMonitor, tr("Global dashboard")),
+            (Dashboard::Osiris, tr("Intelligence hub")),
+            (Dashboard::TickStock, tr("Stock research")),
+            (Dashboard::OpenStock, tr("Market heatmap")),
+        ] {
+            if crate::module_install::payload_root(kind.folder()).is_none() {
+                continue;
+            }
+            any = true;
+            ui.horizontal(|ui| {
+                ui.label(label);
+                if let Some(job) = &self.dashboard(kind).install {
+                    if let Some(p) = job.progress() {
+                        ui.label(trf!(
+                            "{done:.1} / {total:.1} MB",
+                            done = p.done as f64 / 1e6,
+                            total = p.total as f64 / 1e6
+                        ));
+                    }
+                    ui.spinner();
+                } else if self.module_updates.available(kind.folder()) {
+                    if w::primary(ui, tr("Upgrade module")).clicked() {
+                        let catalog = self.module_updates.latest.clone();
+                        let ctx = self.egui_ctx.clone();
+                        let m = self.dashboard_mut(kind);
+                        m.resume_after = Some(Instant::now() + Duration::from_secs(3));
+                        m.release();
+                        m.install_error = None;
+                        m.install = Some(crate::module_install::Job::start_catalog(kind.folder(), catalog, ctx));
+                    }
+                } else {
+                    ui.label(trf!(
+                        "Installed: {version}",
+                        version = crate::module_install::selected_catalog(kind.folder()).version
+                    ));
+                }
+            });
+            if let Some(error) = &self.dashboard(kind).install_error {
+                ui.colored_label(t.neg, trm(error));
+            }
+        }
+        if !any {
+            ui.label(tr("No downloaded modules yet."));
+        }
+    }
+    fn module_install_page(&mut self, ui: &mut egui::Ui, t: &Theme, kind: Dashboard) {
+        use opentern_core::addons::Phase;
+        ui.vertical_centered(|ui| {
+            ui.add_space(40.0);
+            ui.heading(tr("Install this workspace"));
+            ui.label(tr("This module runs on your computer."));
+            if let Some(job) = &self.dashboard(kind).install {
+                let status = job.progress();
+                let phase = status.as_ref().map_or(Phase::Waiting, |p| p.phase);
+                ui.label(match phase {
+                    Phase::Waiting => tr("Waiting for another module installation…"),
+                    Phase::Downloading => tr("Downloading module…"),
+                    Phase::Verifying => tr("Verifying download…"),
+                    Phase::Extracting => tr("Unpacking module…"),
+                    Phase::Installing => tr("Installing module and system components…"),
+                });
+                if let Some(p) = status.filter(|p| p.total > 0) {
+                    ui.add(egui::ProgressBar::new(p.done as f32 / p.total as f32).text(trf!(
+                        "{done:.1} / {total:.1} MB",
+                        done = p.done as f64 / 1e6,
+                        total = p.total as f64 / 1e6
+                    )));
+                }
+                ui.add_enabled_ui(phase != Phase::Installing, |ui| {
+                    if w::secondary(ui, tr("Cancel")).clicked() {
+                        job.cancel();
+                    }
+                });
+                ui.ctx().request_repaint_after(Duration::from_millis(100));
+            } else {
+                ui.label(trf!(
+                    "Download: {size:.1} MB",
+                    size = crate::module_install::remaining(kind.folder()) as f64 / 1e6
+                ));
+                ui.label(trf!(
+                    "Disk space: {size:.1} MB",
+                    size = crate::module_install::disk_bytes(kind.folder()) as f64 / 1e6
+                ));
+                ui.label(tr(
+                    "Installed dependencies are reused. A system web component may require an additional download.",
+                ));
+                if let Some(error) = &self.dashboard(kind).install_error {
+                    ui.colored_label(t.neg, trm(error));
+                }
+                if w::primary(ui, tr("Download and open")).clicked() {
+                    let ctx = self.egui_ctx.clone();
+                    let m = self.dashboard_mut(kind);
+                    m.install_error = None;
+                    m.install = Some(crate::module_install::Job::start(kind.folder(), ctx));
+                }
+            }
+        });
+    }
     fn sync_dashboard(&mut self, frame: &eframe::Frame, kind: Dashboard) {
         let selected = self.layout.widget == Some(kind.widget());
         if !selected {
@@ -469,7 +630,16 @@ impl App {
             self.dashboard_mut(kind).hide();
             return;
         }
+        if self.dashboard(kind).install.is_some()
+            || self.dashboard(kind).resume_after.is_some_and(|t| Instant::now() < t)
+        {
+            self.egui_ctx.request_repaint_after(Duration::from_millis(100));
+            return;
+        }
         let dir = self.dashboard_folder(kind);
+        if crate::module_install::supported() && (!installed_runtime(&dir) || crate::module_install::needs_webview()) {
+            return;
+        }
         let ctx = self.egui_ctx.clone();
         let blocked = self.modal.is_some()
             || self.settings.is_some()
@@ -777,6 +947,78 @@ pub fn verify_native(folder: &Path, report: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "requires explicit owned loopback package sources and isolated cache"]
+    fn local_module_download_and_upgrade_from_the_real_ui() {
+        let config = std::env::var_os("WANTO_MODULE_QA_CONFIG").expect("explicit isolated QA configuration");
+        crate::module_install::configure_qa(std::path::Path::new(&config)).unwrap();
+        let mut d = crate::drive::Driver::new("module-install-interaction");
+        let symbol = d.app.chart.symbol.id.clone();
+        d.app.store.set_value("module-ui-sentinel", "keep").unwrap();
+        d.frame(vec![]);
+        assert!(d.app.world_monitor.install.is_none());
+        assert!(crate::module_install::payload_root("world-monitor").is_none());
+        d.app.layout.widget = Some(Widget::WorldMonitor);
+        d.frame(vec![]);
+        assert!(d.text_rect("Download and open").is_some());
+        assert!(d.app.world_monitor.install.is_none());
+        let button = d.text_rect("Download and open").unwrap();
+        d.click(button.center());
+        assert!(d.app.world_monitor.install.is_some());
+        let began = Instant::now();
+        while d.app.world_monitor.install.is_some() && began.elapsed() < Duration::from_secs(180) {
+            d.frame(vec![]);
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        assert!(d.app.world_monitor.install.is_none());
+        assert!(
+            d.app.world_monitor.install_error.is_none(),
+            "{:?}",
+            d.app.world_monitor.install_error
+        );
+        let first = crate::module_install::payload_root("world-monitor").unwrap();
+        assert!(first.join("runtime/node/node.exe").is_file());
+        d.app.layout.widget = Some(Widget::Watchlist);
+        d.frame(vec![]);
+        d.app.layout.widget = Some(Widget::WorldMonitor);
+        d.frame(vec![]);
+        assert!(d.app.world_monitor.install.is_none());
+        d.app.module_updates.check(&d.ctx);
+        let began = Instant::now();
+        while d.app.module_updates.checking() && began.elapsed() < Duration::from_secs(10) {
+            d.app.module_updates.tick(&d.ctx, false);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(d.app.module_updates.available("world-monitor"));
+        assert!(
+            !d.app.module_updates.tick(&d.ctx, false),
+            "the update notice must not repeat every frame"
+        );
+        d.app.open_settings(crate::settings::Cat::About);
+        d.frame(vec![]);
+        let button = d.text_rect("Upgrade module").expect("one explicit upgrade control");
+        d.click(button.center());
+        assert!(d.app.world_monitor.install.is_some());
+        let began = Instant::now();
+        while d.app.world_monitor.install.is_some() && began.elapsed() < Duration::from_secs(180) {
+            d.frame(vec![]);
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        assert!(d.app.world_monitor.install.is_none());
+        assert!(
+            d.app.world_monitor.install_error.is_none(),
+            "{:?}",
+            d.app.world_monitor.install_error
+        );
+        let upgraded = crate::module_install::payload_root("world-monitor").unwrap();
+        assert_ne!(first, upgraded);
+        assert!(first.join("runtime/node/node.exe").is_file());
+        assert!(upgraded.join("runtime/node/node.exe").is_file());
+        assert_eq!(d.app.store.value("module-ui-sentinel").as_deref(), Some("keep"));
+        assert_eq!(d.app.chart.symbol.id, symbol);
+        assert!(!d.app.module_updates.available("world-monitor"));
+        assert_eq!(d.app.panics, 0);
+    }
     #[test]
     fn research_navigation_is_origin_bound_and_only_opens_public_chart_views() {
         let queue = Mutex::new(None);

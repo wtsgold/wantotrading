@@ -1,0 +1,155 @@
+{
+  "base_url": "https://github.com/wtsgold/wantotrading/releases/download/desktop-modules-2026.12.11.1",
+  "modules": {
+    "openstock": {
+      "archive": "sources/openstock.zip",
+      "archive_sha256": "449757fc4ab46b482748c0f566c131372d373f41b1cadee3c7bd7911f6253920",
+      "entry_marker": ".next/BUILD_ID",
+      "packages": [
+        "runtime-common",
+        "runtime-mongo",
+        "openstock"
+      ],
+      "root": "modules/openstock",
+      "server": "integrations/stock-panels/server.mjs"
+    },
+    "osiris": {
+      "archive": "sources/osiris.zip",
+      "archive_sha256": "4d647de39d9fa8af773c11e64166cd425fcc8cfe3171741ae02f0a34b1adc98d",
+      "entry_marker": ".next/BUILD_ID",
+      "packages": [
+        "runtime-common",
+        "osiris"
+      ],
+      "root": "modules/osiris",
+      "server": "integrations/osiris/server.mjs"
+    },
+    "tick-stock-panel": {
+      "archive": "sources/tick-stock-panel.zip",
+      "archive_sha256": "b5e69bc65f295b3f7f97d1815743ea8e090949c8801fcc0965489aecb7112ac9",
+      "entry_marker": "frontend/dist/index.html",
+      "packages": [
+        "runtime-common",
+        "runtime-python",
+        "tick-stock-panel"
+      ],
+      "root": "modules/tick-stock-panel",
+      "server": "integrations/stock-panels/server.mjs"
+    },
+    "world-monitor": {
+      "archive": "sources/world-monitor.zip",
+      "archive_sha256": "50eddee7f664571d217a892128146474f9389bb288b5aea4f723687a13caf764",
+      "entry_marker": "dist/dashboard.html",
+      "packages": [
+        "runtime-common",
+        "world-monitor"
+      ],
+      "root": "modules/world-monitor",
+      "server": "integrations/world-monitor/server.mjs"
+    }
+  },
+  "packages": {
+    "openstock": {
+      "bytes": 94538858,
+      "file": "openstock-windows-x64.zip",
+      "markers": [
+        "modules/openstock/.next/BUILD_ID",
+        "sources/openstock.zip"
+      ],
+      "mounts": [
+        "modules/openstock",
+        "sources/openstock.zip"
+      ],
+      "sha256": "6f2d37c9f91be9440227a005434ff733e98c091e5db9432a337e7ca8bfb8024a",
+      "unpacked": 297336238
+    },
+    "osiris": {
+      "bytes": 111347876,
+      "file": "osiris-windows-x64.zip",
+      "markers": [
+        "modules/osiris/.next/BUILD_ID",
+        "sources/osiris.zip"
+      ],
+      "mounts": [
+        "modules/osiris",
+        "sources/osiris.zip"
+      ],
+      "sha256": "a873fca7015f026fa3eeae293a18eccfe7dd22fe2f40d944e83af615bcdbd9ab",
+      "unpacked": 375231474
+    },
+    "runtime-common": {
+      "bytes": 42917428,
+      "file": "runtime-common-windows-x64.zip",
+      "markers": [
+        "runtime/node/node.exe",
+        "runtime/webview/MicrosoftEdgeWebview2Setup.exe",
+        "integrations/world-monitor/server.mjs",
+        "integrations/osiris/server.mjs",
+        "integrations/stock-panels/server.mjs"
+      ],
+      "mounts": [
+        "runtime/node",
+        "runtime/webview",
+        "integrations",
+        "licenses/common"
+      ],
+      "sha256": "1c6fb5fbed0af31dfd772e364ec8e6e764780e74e74165e6c4e304f47e2544f6",
+      "unpacked": 109351750
+    },
+    "runtime-mongo": {
+      "bytes": 36938887,
+      "file": "runtime-mongo-windows-x64.zip",
+      "markers": [
+        "runtime/mongo/mongod.exe"
+      ],
+      "mounts": [
+        "runtime/mongo"
+      ],
+      "sha256": "9dc00f9e4c00371bb6af28200ca1e10bb10a89748c43d8f5ebfd6bd818e647e8",
+      "unpacked": 92432015
+    },
+    "runtime-python": {
+      "bytes": 219200757,
+      "file": "runtime-python-windows-x64.zip",
+      "markers": [
+        "runtime/python/python.exe",
+        "runtime/python/python312.dll"
+      ],
+      "mounts": [
+        "runtime/python"
+      ],
+      "sha256": "04826f3c96ab369fdedbd60ee691f06969530196083e3638966c8aa513640b7f",
+      "unpacked": 667904245
+    },
+    "tick-stock-panel": {
+      "bytes": 93999927,
+      "file": "tick-stock-panel-windows-x64.zip",
+      "markers": [
+        "modules/tick-stock-panel/frontend/dist/index.html",
+        "sources/tick-stock-panel.zip"
+      ],
+      "mounts": [
+        "modules/tick-stock-panel",
+        "sources/tick-stock-panel.zip"
+      ],
+      "sha256": "f73637b8ecc974e814e48319de7110ff052a2a05d0d0ecb2fe0f28f84658c48e",
+      "unpacked": 255503551
+    },
+    "world-monitor": {
+      "bytes": 141013380,
+      "file": "world-monitor-windows-x64.zip",
+      "markers": [
+        "modules/world-monitor/dist/dashboard.html",
+        "sources/world-monitor.zip"
+      ],
+      "mounts": [
+        "modules/world-monitor",
+        "sources/world-monitor.zip"
+      ],
+      "sha256": "5af34458c35be03338e233f6cc5601d3c0305918f48218d604638ef10311f2a7",
+      "unpacked": 213648281
+    }
+  },
+  "schema": 1,
+  "version": "desktop-modules-2026.12.11.1"
+}

@@ -931,6 +931,9 @@ msgstr "Buscar atualizações"
 msgid "Check for updates when wantotrading starts"
 msgstr "Buscar atualizações quando o wantotrading iniciar"
 
+msgid "Check module updates"
+msgstr ""
+
 #, message
 msgid "Check {0}"
 msgstr "Verificar {0}"
@@ -1168,6 +1171,9 @@ msgstr ""
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "Não foi possível buscar atualizações agora. Tente mais tarde."
 
+msgid "Couldn't check module updates. Try again later."
+msgstr ""
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "Não foi possível verificar. Confira se você está conectado à internet."
 
@@ -1202,6 +1208,9 @@ msgstr "Não foi possível preparar seus dados: {e}"
 
 msgid "Couldn't import"
 msgstr "Não foi possível importar"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr ""
 
 msgid "Couldn't make a code on this computer."
 msgstr "Não foi possível criar um código neste computador."
@@ -1256,6 +1265,9 @@ msgstr "Não foi possível salvar o ID do chat: {e}"
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "Não foi possível salvar as configurações de e-mail: {e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr ""
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "Diferença"
 msgid "Directional Movement Index"
 msgstr "Índice de movimento direcional"
 
+msgid "Disk space: {size} MB"
+msgstr ""
+
 msgid "Display cumulative volume"
 msgstr "Mostrar volume acumulado"
 
@@ -1571,11 +1586,20 @@ msgstr "Tendência de baixa"
 msgid "Down volume"
 msgstr "Volume de baixa"
 
+msgid "Download and open"
+msgstr ""
+
 msgid "Download image"
 msgstr "Baixar imagem"
 
 msgid "Download {0}"
 msgstr "Baixar {0}"
+
+msgid "Download: {size} MB"
+msgstr ""
+
+msgid "Downloading module…"
+msgstr ""
 
 msgid "Downloading {0}"
 msgstr "Baixando {0}"
@@ -2093,6 +2117,9 @@ msgstr "Formas geométricas"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "Não foi possível acessar o GitHub. Verifique sua conexão e tente de novo."
 
+msgid "Global dashboard"
+msgstr ""
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail, Outlook e a maioria dos provedores exigem uma senha de app: crie uma nas configurações de segurança da sua conta."
 
@@ -2359,8 +2386,20 @@ msgstr "Parâmetros"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "Instale o World Monitor ou selecione sua pasta de instalação local."
 
+msgid "Install this workspace"
+msgstr ""
+
 msgid "Install {0}"
 msgstr "Instalar {0}"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr ""
+
+msgid "Installed: {version}"
+msgstr ""
+
+msgid "Installing module and system components…"
+msgstr ""
 
 msgid "Installing {0}"
 msgstr "Instalando {0}"
@@ -3052,6 +3091,15 @@ msgstr "Minutos"
 msgid "Model"
 msgstr "Modelo"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr ""
+
+msgid "Module updates"
+msgstr ""
+
+msgid "Module updates available"
+msgstr ""
+
 msgid "Momentum"
 msgstr "Momento"
 
@@ -3331,6 +3379,9 @@ msgstr "Sem histórico diário para este símbolo."
 msgid "No data for {text}."
 msgstr "Sem dados para {text}."
 
+msgid "No downloaded modules yet."
+msgstr ""
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr ""
@@ -3588,6 +3639,9 @@ msgstr "Abrir ajustes de rede local"
 
 msgid "Open P&L"
 msgstr "L&P em aberto"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr ""
 
 msgid "Open chart"
 msgstr "Abrir gráfico"
@@ -5454,6 +5508,9 @@ msgstr "O stop loss precisa estar {0} do preço de entrada."
 msgid "The strategy isn't on the chart any more."
 msgstr "A estratégia não está mais no gráfico."
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr ""
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "A realização de lucro precisa estar {0} do preço de entrada."
@@ -5509,6 +5566,12 @@ msgstr "O indicador precisa de alertcondition() para o sinal a buscar."
 
 msgid "This is a library: import it from another script."
 msgstr "É uma biblioteca: importe-a em outro script."
+
+msgid "This module download is not published yet. Please try again later."
+msgstr ""
+
+msgid "This module runs on your computer."
+msgstr ""
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "Esta estratégia não pode ser compilada para outros símbolos."
@@ -5704,6 +5767,9 @@ msgstr "Desfazer"
 msgid "Union Budget session"
 msgstr "Sessão do orçamento da União"
 
+msgid "Unpacking module…"
+msgstr ""
+
 msgid "Unrealized"
 msgstr "Não realizado"
 
@@ -5752,6 +5818,9 @@ msgstr "Atualizações"
 
 msgid "Updates that don't get stuck"
 msgstr "Atualizações que não travam"
+
+msgid "Upgrade module"
+msgstr ""
 
 msgid "Upper"
 msgstr "Superior"
@@ -5884,6 +5953,9 @@ msgstr "Volume da área de valor %"
 msgid "Values"
 msgstr "Valores"
 
+msgid "Verifying download…"
+msgstr ""
+
 msgid "Vert grid lines"
 msgstr "Grade vert."
 
@@ -5943,6 +6015,9 @@ msgstr "Período da WMA"
 
 msgid "Waiting for Windows"
 msgstr "Aguardando o Windows"
+
+msgid "Waiting for another module installation…"
+msgstr ""
 
 msgid "Waiting for the other device"
 msgstr "Aguardando o outro dispositivo"
@@ -6540,6 +6615,9 @@ msgstr "{dir} já tem {0}."
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "{dir} não está vazia: mova ou exclua o conteúdo antes."
+
+msgid "{done} / {total} MB"
+msgstr ""
 
 #, message
 msgid "{done} of {0} done…"

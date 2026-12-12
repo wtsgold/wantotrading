@@ -931,6 +931,9 @@ msgstr "更新を確認"
 msgid "Check for updates when wantotrading starts"
 msgstr "wantotradingの起動時に更新を確認"
 
+msgid "Check module updates"
+msgstr ""
+
 #, message
 msgid "Check {0}"
 msgstr "{0}を確認"
@@ -1168,6 +1171,9 @@ msgstr ""
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "今は更新を確認できません。後でもう一度お試しください。"
 
+msgid "Couldn't check module updates. Try again later."
+msgstr ""
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "確認できませんでした。インターネット接続を確認してください。"
 
@@ -1202,6 +1208,9 @@ msgstr "データの準備ができませんでした: {e}"
 
 msgid "Couldn't import"
 msgstr "インポートできません"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr ""
 
 msgid "Couldn't make a code on this computer."
 msgstr "このコンピューターでコードを作成できませんでした。"
@@ -1256,6 +1265,9 @@ msgstr "チャットIDを保存できません: {e}"
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "メール設定を保存できません: {e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr ""
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "差"
 msgid "Directional Movement Index"
 msgstr "方向性指数 (DMI)"
 
+msgid "Disk space: {size} MB"
+msgstr ""
+
 msgid "Display cumulative volume"
 msgstr "累積出来高を表示"
 
@@ -1571,11 +1586,20 @@ msgstr "下降トレンド"
 msgid "Down volume"
 msgstr "下落出来高"
 
+msgid "Download and open"
+msgstr ""
+
 msgid "Download image"
 msgstr "画像をダウンロード"
 
 msgid "Download {0}"
 msgstr "{0}をダウンロード"
+
+msgid "Download: {size} MB"
+msgstr ""
+
+msgid "Downloading module…"
+msgstr ""
 
 msgid "Downloading {0}"
 msgstr "{0} をダウンロードしています"
@@ -2093,6 +2117,9 @@ msgstr "図形"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "GitHub に接続できませんでした。接続を確認して、もう一度お試しください。"
 
+msgid "Global dashboard"
+msgstr ""
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail、Outlookなど多くのサービスではアプリパスワードが必要です。アカウントのセキュリティ設定で作成してください。"
 
@@ -2359,8 +2386,20 @@ msgstr "入力"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "World Monitor をインストールするか、ローカルのインストール先を選択してください。"
 
+msgid "Install this workspace"
+msgstr ""
+
 msgid "Install {0}"
 msgstr "{0}をインストール"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr ""
+
+msgid "Installed: {version}"
+msgstr ""
+
+msgid "Installing module and system components…"
+msgstr ""
 
 msgid "Installing {0}"
 msgstr "{0} をインストールしています"
@@ -3052,6 +3091,15 @@ msgstr "分"
 msgid "Model"
 msgstr "モデル"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr ""
+
+msgid "Module updates"
+msgstr ""
+
+msgid "Module updates available"
+msgstr ""
+
 msgid "Momentum"
 msgstr "モメンタム"
 
@@ -3331,6 +3379,9 @@ msgstr "この銘柄の日足履歴はありません。"
 msgid "No data for {text}."
 msgstr "{text} のデータがありません。"
 
+msgid "No downloaded modules yet."
+msgstr ""
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr ""
@@ -3588,6 +3639,9 @@ msgstr "ローカルネットワーク設定を開く"
 
 msgid "Open P&L"
 msgstr "評価損益"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr ""
 
 msgid "Open chart"
 msgstr "チャートを開く"
@@ -5454,6 +5508,9 @@ msgstr "ストップロスは建値より{0}にしてください。"
 msgid "The strategy isn't on the chart any more."
 msgstr "ストラテジーはもうチャートにありません。"
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr ""
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "テイクプロフィットは建値より{0}にしてください。"
@@ -5509,6 +5566,12 @@ msgstr "スキャン対象のシグナルを alertcondition() で定義する必
 
 msgid "This is a library: import it from another script."
 msgstr "これはライブラリです。別のスクリプトからインポートしてください。"
+
+msgid "This module download is not published yet. Please try again later."
+msgstr ""
+
+msgid "This module runs on your computer."
+msgstr ""
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "このストラテジーは他の銘柄向けにコンパイルできません。"
@@ -5704,6 +5767,9 @@ msgstr "元に戻す"
 msgid "Union Budget session"
 msgstr "連邦予算セッション"
 
+msgid "Unpacking module…"
+msgstr ""
+
 msgid "Unrealized"
 msgstr "未実現"
 
@@ -5752,6 +5818,9 @@ msgstr "更新"
 
 msgid "Updates that don't get stuck"
 msgstr "止まらないアップデート"
+
+msgid "Upgrade module"
+msgstr ""
 
 msgid "Upper"
 msgstr "上限"
@@ -5884,6 +5953,9 @@ msgstr "バリューエリア出来高 %"
 msgid "Values"
 msgstr "値"
 
+msgid "Verifying download…"
+msgstr ""
+
 msgid "Vert grid lines"
 msgstr "縦グリッド線"
 
@@ -5943,6 +6015,9 @@ msgstr "WMA 期間"
 
 msgid "Waiting for Windows"
 msgstr "Windowsを待っています"
+
+msgid "Waiting for another module installation…"
+msgstr ""
 
 msgid "Waiting for the other device"
 msgstr "もう一方のデバイスを待っています"
@@ -6540,6 +6615,9 @@ msgstr "{dir}にはすでに{0}があります。"
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "{dir}は空ではありません。先に中身を移動または削除してください。"
+
+msgid "{done} / {total} MB"
+msgstr ""
 
 #, message
 msgid "{done} of {0} done…"

@@ -931,6 +931,9 @@ msgstr "Sök efter uppdateringar"
 msgid "Check for updates when wantotrading starts"
 msgstr "Sök efter uppdateringar när wantotrading startar"
 
+msgid "Check module updates"
+msgstr "Sök efter moduluppdateringar"
+
 #, message
 msgid "Check {0}"
 msgstr "Kontrollera {0}"
@@ -1168,6 +1171,9 @@ msgstr ""
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "Det gick inte att söka efter uppdateringar just nu. Försök igen senare."
 
+msgid "Couldn't check module updates. Try again later."
+msgstr "Det gick inte att söka efter moduluppdateringar. Försök igen senare."
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "Det gick inte att kontrollera. Se till att du är ansluten till internet."
 
@@ -1202,6 +1208,9 @@ msgstr "Det gick inte att förbereda dina data: {e}"
 
 msgid "Couldn't import"
 msgstr "Det gick inte att importera"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr "Det gick inte att installera modulen. Kontrollera nätverket och försök igen."
 
 msgid "Couldn't make a code on this computer."
 msgstr "Det gick inte att skapa en kod på den här datorn."
@@ -1256,6 +1265,9 @@ msgstr "Det gick inte att spara chatt-id: {e}"
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "Det gick inte att spara e-postinställningarna: {e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr "Det gick inte att spara modulen. Kontrollera ledigt diskutrymme och försök igen."
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "Skillnad"
 msgid "Directional Movement Index"
 msgstr "Riktningsindex (DMI)"
 
+msgid "Disk space: {size} MB"
+msgstr "Diskutrymme: {size} MB"
+
 msgid "Display cumulative volume"
 msgstr "Visa ackumulerad volym"
 
@@ -1571,11 +1586,20 @@ msgstr "Nedåtgående trend"
 msgid "Down volume"
 msgstr "Nedåtvolym"
 
+msgid "Download and open"
+msgstr "Hämta och öppna"
+
 msgid "Download image"
 msgstr "Ladda ner bild"
 
 msgid "Download {0}"
 msgstr "Ladda ner {0}"
+
+msgid "Download: {size} MB"
+msgstr "Hämtning: {size} MB"
+
+msgid "Downloading module…"
+msgstr "Hämtar modulen…"
 
 msgid "Downloading {0}"
 msgstr "Laddar ned {0}"
@@ -2093,6 +2117,9 @@ msgstr "Geometriska former"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "Det gick inte att nå GitHub. Kontrollera anslutningen och försök igen."
 
+msgid "Global dashboard"
+msgstr ""
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail, Outlook och de flesta leverantörer kräver ett applösenord: skapa ett i kontots säkerhetsinställningar."
 
@@ -2359,8 +2386,20 @@ msgstr "Indata"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "Installera World Monitor eller välj dess lokala installationsmapp."
 
+msgid "Install this workspace"
+msgstr "Installera arbetsytan"
+
 msgid "Install {0}"
 msgstr "Installera {0}"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr "Installerade beroenden återanvänds. En systemkomponent för webbinnehåll kan kräva ytterligare hämtning."
+
+msgid "Installed: {version}"
+msgstr "Installerad: {version}"
+
+msgid "Installing module and system components…"
+msgstr "Installerar modulen och systemkomponenter…"
 
 msgid "Installing {0}"
 msgstr "Installerar {0}"
@@ -3052,6 +3091,15 @@ msgstr "Minuter"
 msgid "Model"
 msgstr "Modell"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr "Modulinstallationen avbröts. Hämtningsförloppet har sparats."
+
+msgid "Module updates"
+msgstr "Moduluppdateringar"
+
+msgid "Module updates available"
+msgstr "Moduluppdateringar finns tillgängliga"
+
 msgid "Momentum"
 msgstr "Momentum"
 
@@ -3331,6 +3379,9 @@ msgstr "Ingen daglig historik för symbolen."
 msgid "No data for {text}."
 msgstr "Inga data för {text}."
 
+msgid "No downloaded modules yet."
+msgstr "Inga moduler har hämtats ännu."
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr ""
@@ -3588,6 +3639,9 @@ msgstr "Öppna inställningar för lokalt nätverk"
 
 msgid "Open P&L"
 msgstr "Öppet resultat"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr "Öppna Inställningar → Om för att granska och uppdatera installerade moduler."
 
 msgid "Open chart"
 msgstr "Öppna diagram"
@@ -5454,6 +5508,9 @@ msgstr "Stop loss måste ligga {0} ingångspriset."
 msgid "The strategy isn't on the chart any more."
 msgstr "Strategin finns inte längre i diagrammet."
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr "Systemets webbkomponent kunde inte installeras. Anslut till internet och försök igen."
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "Vinsthemtagningen måste ligga {0} ingångspriset."
@@ -5509,6 +5566,12 @@ msgstr "Indikatorn behöver alertcondition() för signalen som ska sökas."
 
 msgid "This is a library: import it from another script."
 msgstr "Det är ett bibliotek: importera det från ett annat skript."
+
+msgid "This module download is not published yet. Please try again later."
+msgstr "Modulens hämtningspaket har ännu inte publicerats. Försök igen senare."
+
+msgid "This module runs on your computer."
+msgstr "Den här modulen körs på din dator."
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "Strategin kan inte kompileras för andra symboler."
@@ -5704,6 +5767,9 @@ msgstr "Ångra"
 msgid "Union Budget session"
 msgstr "Budgetsession"
 
+msgid "Unpacking module…"
+msgstr "Packar upp modulen…"
+
 msgid "Unrealized"
 msgstr "Orealiserat"
 
@@ -5752,6 +5818,9 @@ msgstr "Uppdateringar"
 
 msgid "Updates that don't get stuck"
 msgstr "Uppdateringar som inte fastnar"
+
+msgid "Upgrade module"
+msgstr "Uppdatera modulen"
 
 msgid "Upper"
 msgstr "Övre"
@@ -5884,6 +5953,9 @@ msgstr "Värdeområdets volym %"
 msgid "Values"
 msgstr "Värden"
 
+msgid "Verifying download…"
+msgstr "Kontrollerar hämtningen…"
+
 msgid "Vert grid lines"
 msgstr "Vert. rutnät"
 
@@ -5943,6 +6015,9 @@ msgstr "WMA-längd"
 
 msgid "Waiting for Windows"
 msgstr "Väntar på Windows"
+
+msgid "Waiting for another module installation…"
+msgstr "Väntar på att en annan modul ska installeras…"
 
 msgid "Waiting for the other device"
 msgstr "Väntar på den andra enheten"
@@ -6540,6 +6615,9 @@ msgstr "{dir} har redan {0}."
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "{dir} är inte tom: flytta eller ta bort innehållet först."
+
+msgid "{done} / {total} MB"
+msgstr "{done} / {total} MB"
 
 #, message
 msgid "{done} of {0} done…"

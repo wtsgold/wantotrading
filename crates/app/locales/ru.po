@@ -931,6 +931,9 @@ msgstr "Проверить обновления"
 msgid "Check for updates when wantotrading starts"
 msgstr "Проверять обновления при запуске wantotrading"
 
+msgid "Check module updates"
+msgstr ""
+
 #, message
 msgid "Check {0}"
 msgstr "Проверить {0}"
@@ -1168,6 +1171,9 @@ msgstr ""
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "Сейчас не удалось проверить обновления. Попробуйте позже."
 
+msgid "Couldn't check module updates. Try again later."
+msgstr ""
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "Не удалось проверить. Убедитесь, что есть подключение к интернету."
 
@@ -1202,6 +1208,9 @@ msgstr "Не удалось подготовить данные: {e}"
 
 msgid "Couldn't import"
 msgstr "Не удалось импортировать"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr ""
 
 msgid "Couldn't make a code on this computer."
 msgstr "Не удалось создать код на этом компьютере."
@@ -1256,6 +1265,9 @@ msgstr "Не удалось сохранить ID чата: {e}"
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "Не удалось сохранить настройки почты: {e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr ""
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "Разница"
 msgid "Directional Movement Index"
 msgstr "Индекс направленного движения"
 
+msgid "Disk space: {size} MB"
+msgstr ""
+
 msgid "Display cumulative volume"
 msgstr "Показывать накопленный объём"
 
@@ -1571,11 +1586,20 @@ msgstr "Нисходящий тренд"
 msgid "Down volume"
 msgstr "Объём снижения"
 
+msgid "Download and open"
+msgstr ""
+
 msgid "Download image"
 msgstr "Скачать изображение"
 
 msgid "Download {0}"
 msgstr "Скачать {0}"
+
+msgid "Download: {size} MB"
+msgstr ""
+
+msgid "Downloading module…"
+msgstr ""
 
 msgid "Downloading {0}"
 msgstr "Загрузка {0}"
@@ -2093,6 +2117,9 @@ msgstr "Геометрические фигуры"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "Не удалось связаться с GitHub. Проверьте подключение и повторите попытку."
 
+msgid "Global dashboard"
+msgstr ""
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail, Outlook и большинство служб требуют пароль приложения: создайте его в настройках безопасности своей учётной записи."
 
@@ -2359,8 +2386,20 @@ msgstr "Параметры"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "Установите World Monitor или выберите его локальную папку."
 
+msgid "Install this workspace"
+msgstr ""
+
 msgid "Install {0}"
 msgstr "Установить {0}"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr ""
+
+msgid "Installed: {version}"
+msgstr ""
+
+msgid "Installing module and system components…"
+msgstr ""
 
 msgid "Installing {0}"
 msgstr "Установка {0}"
@@ -3052,6 +3091,15 @@ msgstr "Минуты"
 msgid "Model"
 msgstr "Модель"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr ""
+
+msgid "Module updates"
+msgstr ""
+
+msgid "Module updates available"
+msgstr ""
+
 msgid "Momentum"
 msgstr "Импульс"
 
@@ -3331,6 +3379,9 @@ msgstr "Нет дневной истории по этому символу."
 msgid "No data for {text}."
 msgstr "Нет данных для {text}."
 
+msgid "No downloaded modules yet."
+msgstr ""
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr ""
@@ -3588,6 +3639,9 @@ msgstr "Открыть настройки локальной сети"
 
 msgid "Open P&L"
 msgstr "Открытая P&L"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr ""
 
 msgid "Open chart"
 msgstr "Открыть график"
@@ -5454,6 +5508,9 @@ msgstr "Стоп-лосс должен быть {0} цены входа."
 msgid "The strategy isn't on the chart any more."
 msgstr "Стратегии больше нет на графике."
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr ""
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "Тейк-профит должен быть {0} цены входа."
@@ -5509,6 +5566,12 @@ msgstr "Индикатор должен определять искомый си
 
 msgid "This is a library: import it from another script."
 msgstr "Это библиотека: импортируйте её из другого скрипта."
+
+msgid "This module download is not published yet. Please try again later."
+msgstr ""
+
+msgid "This module runs on your computer."
+msgstr ""
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "Эту стратегию нельзя скомпилировать для других символов."
@@ -5704,6 +5767,9 @@ msgstr "Отменить"
 msgid "Union Budget session"
 msgstr "Сессия бюджета Индии"
 
+msgid "Unpacking module…"
+msgstr ""
+
 msgid "Unrealized"
 msgstr "Нереализовано"
 
@@ -5752,6 +5818,9 @@ msgstr "Обновления"
 
 msgid "Updates that don't get stuck"
 msgstr "Обновления, которые не зависают"
+
+msgid "Upgrade module"
+msgstr ""
 
 msgid "Upper"
 msgstr "Верхняя"
@@ -5884,6 +5953,9 @@ msgstr "Объём зоны стоимости %"
 msgid "Values"
 msgstr "Значения"
 
+msgid "Verifying download…"
+msgstr ""
+
 msgid "Vert grid lines"
 msgstr "Верт. сетка"
 
@@ -5943,6 +6015,9 @@ msgstr "Длина WMA"
 
 msgid "Waiting for Windows"
 msgstr "Ожидание Windows"
+
+msgid "Waiting for another module installation…"
+msgstr ""
 
 msgid "Waiting for the other device"
 msgstr "Ожидание другого устройства"
@@ -6540,6 +6615,9 @@ msgstr "В {dir} уже есть {0}."
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "Папка {dir} не пуста: сначала переместите или удалите содержимое."
+
+msgid "{done} / {total} MB"
+msgstr ""
 
 #, message
 msgid "{done} of {0} done…"

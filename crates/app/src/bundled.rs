@@ -27,6 +27,11 @@ fn member(root: &Path, value: &Value) -> Option<PathBuf> {
 }
 
 pub(crate) fn dashboard(dir: &Path, folder: &str, identity: Option<Value>) -> Option<PathBuf> {
+    if let Some(root) = crate::module_install::payload_root(folder)
+        && let Some(result) = prepare_inner(&root, dir, folder, identity.clone(), false)
+    {
+        return Some(result);
+    }
     let exe = std::env::current_exe().ok()?;
     prepare(exe.parent()?, dir, folder, identity)
 }
@@ -51,6 +56,15 @@ fn runtime(name: &str) -> Option<PathBuf> {
 }
 
 fn prepare(root: &Path, dir: &Path, folder: &str, identity: Option<Value>) -> Option<PathBuf> {
+    prepare_inner(root, dir, folder, identity, true)
+}
+fn prepare_inner(
+    root: &Path,
+    dir: &Path,
+    folder: &str,
+    identity: Option<Value>,
+    allow_external: bool,
+) -> Option<PathBuf> {
     let index: Value = serde_json::from_slice(&std::fs::read(root.join("bundle-index.json")).ok()?).ok()?;
     if index["schema"] != 1 {
         return None;
@@ -58,9 +72,13 @@ fn prepare(root: &Path, dir: &Path, folder: &str, identity: Option<Value>) -> Op
     let spec = index["modules"].get(folder)?;
     let target = dir.join("integrations").join(folder);
     let manifest = target.join("runtime.json");
-    if let Ok(bytes) = std::fs::read(&manifest)
+    if allow_external
+        && let Ok(bytes) = std::fs::read(&manifest)
         && let Ok(old) = serde_json::from_slice::<Value>(&bytes)
         && old["bundled"] != true
+        && ["node", "server"]
+            .iter()
+            .all(|key| old[*key].as_str().is_some_and(|p| Path::new(p).is_file()))
         && old["root"].as_str().is_some_and(|r| {
             Path::new(r)
                 .join(old["entry_marker"].as_str().unwrap_or("dist/dashboard.html"))
@@ -78,7 +96,11 @@ fn prepare(root: &Path, dir: &Path, folder: &str, identity: Option<Value>) -> Op
         "server":member(root,&spec["server"] )?,"entry_marker":marker,"state":target,"port":0,"application":folder});
     for key in ["python", "mongo"] {
         if !index[key].is_null() {
-            runtime[key] = json!(member(root, &index[key])?);
+            if let Some(path) = member(root, &index[key]) {
+                runtime[key] = json!(path);
+            } else if (key == "python" && folder == "tick-stock-panel") || (key == "mongo" && folder == "openstock") {
+                return None;
+            }
         }
     }
     if let Some(identity) = identity {

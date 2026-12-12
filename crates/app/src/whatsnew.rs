@@ -32,6 +32,23 @@ pub struct Notes {
 /// and why it helps, not how it works.
 pub const RELEASES: &[Notes] = &[
     Notes {
+        version: "0.3.8",
+        items: &[
+            Item {
+                icon: ph::DOWNLOAD_SIMPLE,
+                title: nt!("Download and open"),
+                body: nt!("This module runs on your computer."),
+                image: None,
+            },
+            Item {
+                icon: ph::ARROW_CIRCLE_UP,
+                title: nt!("Module updates"),
+                body: nt!("Open Settings → About to review and update installed modules."),
+                image: None,
+            },
+        ],
+    },
+    Notes {
         version: "0.3.7",
         items: &[
             Item {

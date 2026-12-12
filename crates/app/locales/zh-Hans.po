@@ -931,6 +931,9 @@ msgstr "检查更新"
 msgid "Check for updates when wantotrading starts"
 msgstr "wantotrading 启动时检查更新"
 
+msgid "Check module updates"
+msgstr "检查模块更新"
+
 #, message
 msgid "Check {0}"
 msgstr "检查 {0}"
@@ -1168,6 +1171,9 @@ msgstr "无法连接 SMTP，请检查服务器地址、端口和网络。"
 msgid "Couldn't check for updates right now. Try again later."
 msgstr "暂时无法检查更新，请稍后再试。"
 
+msgid "Couldn't check module updates. Try again later."
+msgstr "暂时无法检查模块更新，请稍后重试。"
+
 msgid "Couldn't check. Make sure you are connected to the internet."
 msgstr "无法检查。请确认已连接互联网。"
 
@@ -1202,6 +1208,9 @@ msgstr "无法准备你的数据：{e}"
 
 msgid "Couldn't import"
 msgstr "无法导入"
+
+msgid "Couldn't install this module. Check your network and try again."
+msgstr "模块安装失败，请检查网络后重试。"
 
 msgid "Couldn't make a code on this computer."
 msgstr "无法在这台电脑上生成代码。"
@@ -1256,6 +1265,9 @@ msgstr "无法保存聊天 ID：{e}"
 #, message
 msgid "Couldn't save the email settings: {e}"
 msgstr "无法保存邮件设置：{e}"
+
+msgid "Couldn't save the module. Check free disk space and try again."
+msgstr "无法保存模块，请检查剩余磁盘空间后重试。"
 
 #, message
 msgid "Couldn't save the password in your keychain: {e}"
@@ -1507,6 +1519,9 @@ msgstr "差值"
 msgid "Directional Movement Index"
 msgstr "趋向指标 (DMI)"
 
+msgid "Disk space: {size} MB"
+msgstr "预留磁盘空间：{size} MB"
+
 msgid "Display cumulative volume"
 msgstr "显示累计成交量"
 
@@ -1571,11 +1586,20 @@ msgstr "下降趋势"
 msgid "Down volume"
 msgstr "下跌成交量"
 
+msgid "Download and open"
+msgstr "下载并打开"
+
 msgid "Download image"
 msgstr "下载图片"
 
 msgid "Download {0}"
 msgstr "下载 {0}"
+
+msgid "Download: {size} MB"
+msgstr "下载大小：{size} MB"
+
+msgid "Downloading module…"
+msgstr "正在下载模块…"
 
 msgid "Downloading {0}"
 msgstr "正在下载 {0}"
@@ -2093,6 +2117,9 @@ msgstr "几何图形"
 msgid "GitHub couldn't be reached. Check your connection and try again."
 msgstr "无法连接 GitHub。请检查网络连接后重试。"
 
+msgid "Global dashboard"
+msgstr "全球动态"
+
 msgid "Gmail, Outlook and most providers need an app password: make one in your account's security settings."
 msgstr "Gmail、Outlook 等多数邮箱需要应用专用密码：请在账户的安全设置中创建。"
 
@@ -2359,8 +2386,20 @@ msgstr "参数"
 msgid "Install World Monitor or select its local installation folder."
 msgstr "请安装 World Monitor，或选择它的本地安装文件夹。"
 
+msgid "Install this workspace"
+msgstr "安装此模块"
+
 msgid "Install {0}"
 msgstr "安装 {0}"
+
+msgid "Installed dependencies are reused. A system web component may require an additional download."
+msgstr "已安装的依赖会复用；系统网页组件可能需要额外下载。"
+
+msgid "Installed: {version}"
+msgstr "已安装：{version}"
+
+msgid "Installing module and system components…"
+msgstr "正在安装模块和系统组件…"
 
 msgid "Installing {0}"
 msgstr "正在安装 {0}"
@@ -3052,6 +3091,15 @@ msgstr "分钟"
 msgid "Model"
 msgstr "模型"
 
+msgid "Module installation cancelled. Download progress is saved."
+msgstr "已取消安装，下载进度已保留。"
+
+msgid "Module updates"
+msgstr "模块更新"
+
+msgid "Module updates available"
+msgstr "扩展模块有更新"
+
 msgid "Momentum"
 msgstr "动量"
 
@@ -3331,6 +3379,9 @@ msgstr "此品种没有日线历史。"
 msgid "No data for {text}."
 msgstr "无法取得 {text} 的数据。"
 
+msgid "No downloaded modules yet."
+msgstr "尚未下载扩展模块。"
+
 #, message
 msgid "No email password is saved in the keychain."
 msgstr "系统钥匙串中没有邮件密码。"
@@ -3588,6 +3639,9 @@ msgstr "打开本地网络设置"
 
 msgid "Open P&L"
 msgstr "浮动盈亏"
+
+msgid "Open Settings → About to review and update installed modules."
+msgstr "打开“设置 → 关于”，查看并升级已安装的模块。"
 
 msgid "Open chart"
 msgstr "打开图表"
@@ -5454,6 +5508,9 @@ msgstr "止损必须{0}入场价。"
 msgid "The strategy isn't on the chart any more."
 msgstr "策略已不在图表上。"
 
+msgid "The system web component could not finish installing. Connect to the internet and try again."
+msgstr "系统网页组件未能完成安装，请联网后重试。"
+
 #, message
 msgid "The take-profit has to be {0} the entry price."
 msgstr "止盈必须{0}入场价。"
@@ -5509,6 +5566,12 @@ msgstr "该指标需要通过 alertcondition() 定义要筛选的信号。"
 
 msgid "This is a library: import it from another script."
 msgstr "这是一个库：请从其他脚本导入。"
+
+msgid "This module download is not published yet. Please try again later."
+msgstr "此模块的下载包尚未发布，请稍后重试。"
+
+msgid "This module runs on your computer."
+msgstr "此模块在你的电脑上运行。"
 
 msgid "This strategy can't be compiled for other symbols."
 msgstr "此策略无法为其他品种编译。"
@@ -5704,6 +5767,9 @@ msgstr "撤销"
 msgid "Union Budget session"
 msgstr "联邦预算特别时段"
 
+msgid "Unpacking module…"
+msgstr "正在解压模块…"
+
 msgid "Unrealized"
 msgstr "未实现"
 
@@ -5752,6 +5818,9 @@ msgstr "更新"
 
 msgid "Updates that don't get stuck"
 msgstr "不会卡住的更新"
+
+msgid "Upgrade module"
+msgstr "升级更新"
 
 msgid "Upper"
 msgstr "上轨"
@@ -5884,6 +5953,9 @@ msgstr "价值区成交量 %"
 msgid "Values"
 msgstr "数值"
 
+msgid "Verifying download…"
+msgstr "正在校验下载文件…"
+
 msgid "Vert grid lines"
 msgstr "垂直网格线"
 
@@ -5943,6 +6015,9 @@ msgstr "WMA 长度"
 
 msgid "Waiting for Windows"
 msgstr "正在等待 Windows"
+
+msgid "Waiting for another module installation…"
+msgstr "正在等待其他模块安装完成…"
 
 msgid "Waiting for the other device"
 msgstr "正在等待另一台设备"
@@ -6540,6 +6615,9 @@ msgstr "{dir} 中已有 {0}。"
 #, message
 msgid "{dir} isn't empty: move or delete what's in it first."
 msgstr "{dir} 不为空：请先移动或删除其中的内容。"
+
+msgid "{done} / {total} MB"
+msgstr "{done} / {total} MB"
 
 #, message
 msgid "{done} of {0} done…"

@@ -28,6 +28,7 @@ pub struct App {
     pub store: Store,
     pub theme: ThemeState,
     pub updater: Updater,
+    pub(crate) module_updates: crate::module_install::Updates,
     pub layout: Arrangement,
     /// The tab the bottom panel reopens on.
     pub last_tab: Tab,
@@ -269,6 +270,7 @@ impl App {
             account,
             browser_agent_rect: None,
             updater: Updater::default(),
+            module_updates: crate::module_install::Updates::default(),
             last_tab: layout.tab.unwrap_or(Tab::Editor),
             layout,
             watchlists,
@@ -1599,6 +1601,19 @@ impl App {
             );
         }
         self.updater.launch_check(&ctx, self.store.settings().check_updates);
+        self.poll_module_installs();
+        if !crate::browser_worker::enabled()
+            && !headless()
+            && self.module_updates.tick(&ctx, self.store.settings().check_updates)
+        {
+            self.notify(
+                crate::icons::ph::ARROW_CIRCLE_UP,
+                nt!("Module updates available"),
+                nt!("Open Settings → About to review and update installed modules."),
+                None,
+                false,
+            );
+        }
         phase(Phase::MarketData);
         self.poll_data();
         phase(Phase::FeedResults);

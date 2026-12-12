@@ -15,6 +15,10 @@ See `docs/online-edition.md` for the build, device behavior and deployment limit
 The native chart core installer (`scripts/package-local-windows.ps1`) opens the
 same desktop homepage without a server URL or login and stays under 50 MB;
 optional applications/runtimes are separate from that core package.
+On Windows x64, the four modules now have an explicit Download and open action,
+versioned shared dependencies and opt-in upgrades from Settings → About. The
+initial catalog is compiled in, updates trust only this fork's published GitHub
+Releases, and personal module data remains separate. See `docs/local-modules.md`.
 Stock setup and exact provider coverage are in
 `integrations/stock-panels/README.md`. Their backends remain independent;
 the online edition provides shared sign-in and isolated per-user gateways.

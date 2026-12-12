@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.8 — 2026-12-11
+
+- Keep the original PC chart homepage local, with no server-address setup or login.
+- Download and install the four optional desktop modules and shared dependencies
+  on demand, with pinned checksums, progress, cancellation and resumed downloads.
+- Reuse installed modules on navigation. Keep per-workspace data separate from
+  versioned public payloads.
+- Check published app and module releases, notify about updates and install only
+  after an explicit click. Keep the previous module version if an upgrade fails.
+
 ## wantotrading branding
 
 - Keep every right-rail entry accessible at the minimum window height, validate market metadata types, and brand the dashboard loading screen.

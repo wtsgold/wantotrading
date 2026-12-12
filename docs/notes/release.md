@@ -6,6 +6,11 @@ Moved out of `CLAUDE.md` (Nov 2026) to keep the briefing short. Keep it current:
 
 ### Consistent Windows packages and local updates
 
+0.3.8 adds automatic local module packs and user-triggered module upgrades.
+Follow `docs/local-modules.md`: the module release is separate from the stable
+main-app release, and local build outputs are not a public download service until
+the maintainer approves publishing the exact assets.
+
 For the native homepage without a server URL, use
 `scripts/package-local-windows.ps1 -InstallerCompiler <ISCC.exe>` with the same
 portable toolchain options. It wraps the checked native ZIP build and produces
